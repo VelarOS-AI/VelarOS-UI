@@ -18,7 +18,7 @@ export interface ChatTranscriptMessagePresentation {
 }
 
 export interface ChatTranscriptMessagePresentationOptions {
-  /** 正常完成的最终 assistant 承载答复前连续的执行活动。 */
+  /** 正常完成的最终 assistant 承载本轮执行活动。 */
   isCompletedAssistant?: (message: ChatMessage) => boolean
   isAbortedAssistant?: (message: ChatMessage) => boolean
   /** 任意显式运行 marker 都优先于 turn 边界推断，避免把失败或等待态误判为完成。 */
@@ -71,7 +71,7 @@ function appendTurnPresentations(
   options: ChatTranscriptMessagePresentationOptions
 ): void {
   const turnMessages = messages.slice(startIndex, endIndex)
-  const hasGuidance = turnMessages.some(isRunGuidanceMessage)
+  const firstGuidanceIndex = turnMessages.findIndex(isRunGuidanceMessage)
   const turnIsClosed = endIndex < messages.length && isConversationTurnInputMessage(messages[endIndex])
   const completedAnchorIndex = turnMessages.findLastIndex(
     (message) => message.role === 'assistant' && !!options.isCompletedAssistant?.(message)
@@ -121,12 +121,11 @@ function appendTurnPresentations(
     return
   }
   // 没有引导也可能因恢复或通信产生多条助手片段；终态统一归组，运行中不改变挂载身份。
-  if (!hasGuidance && !hasSettledAnchor) {
+  if (firstGuidanceIndex < 0 && !hasSettledAnchor) {
     turnMessages.forEach((message, index) => pushPresentation(message, index))
     return
   }
 
-  const firstGuidanceIndex = turnMessages.findIndex(isRunGuidanceMessage)
   let activeAnchorIndex = -1
   for (let index = firstGuidanceIndex - 1; index >= 0; index -= 1) {
     if (turnMessages[index]?.role === 'assistant') {
@@ -145,7 +144,7 @@ function appendTurnPresentations(
           : activeAnchorIndex
 
   // 运行中锚定引导前已经挂载的 assistant，插入引导时不换宿主、不重置内部状态；执行结束
-  // 后才切到最终 assistant，让它在相邻的执行活动后展示答复。
+  // 后才切到最终 assistant，在本轮活动后展示答复。
   // 引导刚写入、但本轮尚未产出任何 assistant 消息时没有可承载活动的气泡，保持原顺序。
   if (anchorIndex < 0) {
     turnMessages.forEach((message, index) => pushPresentation(message, index))
@@ -155,7 +154,12 @@ function appendTurnPresentations(
   const groupedMessageIndexes = new Set<number>()
   const activityLeadingMessages: ChatMessage[] = []
   const activityTrailingMessages: ChatMessage[] = []
-  const activityStart = hasSettledAnchor
+  const completedWithGuidance =
+    (completedAnchorIndex >= 0 || implicitCompletedAnchorIndex >= 0) &&
+    firstGuidanceIndex >= 0 &&
+    firstGuidanceIndex < anchorIndex
+  // 引导和中途正文属于同一轮。完成后从本轮起点归组，运行未完成时保持原有显示。
+  const activityStart = hasSettledAnchor && !completedWithGuidance
     ? turnMessages.slice(0, anchorIndex).findLastIndex(isVisibleDialogueMessage) + 1
     : 0
   const nextDialogueIndex = hasSettledAnchor
@@ -167,7 +171,6 @@ function appendTurnPresentations(
     if (index < activityStart || index >= activityEnd || index === anchorIndex) return
     if (isConversationTurnInputMessage(message) || message.peerOrigin) return
 
-    // 完成态只收拢相邻执行活动，正文和运行中的引导气泡按原顺序留在对话中。
     groupedMessageIndexes.add(index)
     if (index < anchorIndex) activityLeadingMessages.push(message)
     else activityTrailingMessages.push(message)
@@ -193,7 +196,7 @@ function appendTurnPresentations(
  * 把同一 turn 内被 run-guidance 切开的 assistant 片段投影成一个呈现单元。
  *
  * 数据层仍保留原始 user/assistant 消息顺序，供模型历史、持久化与回放使用；这里只改变 transcript
- * 的渲染归属，使运行中保持顺序，完成后将答复前相邻的执行活动收进「已处理」。
+ * 的渲染归属，使运行中保持顺序，完成后将本轮引导和执行活动收进「已处理」。
  */
 export function buildChatTranscriptMessagePresentations(
   messages: readonly ChatMessage[],

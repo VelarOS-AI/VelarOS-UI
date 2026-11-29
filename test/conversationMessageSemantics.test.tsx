@@ -236,29 +236,30 @@ void describe('会话消息语义', () => {
     )
   })
 
-  void test('正常完成后保留引导和此前片段，并收拢最终答复前的连续执行活动', () => {
+  void test('正常完成后从本轮输入归组多条引导、中途正文与执行活动', () => {
     const turn = message('turn', 'user', 'turn-input')
     const firstAssistant = message('assistant-1', 'assistant')
-    const guidance = message('guidance', 'user', 'run-guidance')
+    const guidance = { ...message('guidance', 'user', 'run-guidance'), guidanceStatus: 'applied' as const }
     const lastActivity: ChatMessage = {
       ...message('last-activity', 'assistant'),
       blocks: [{ type: 'thinking', text: '引导后的思考' }],
     }
+    const secondGuidance = { ...guidance, id: 'guidance-2' }
     const finalAssistant = message('assistant-final', 'assistant')
     const presentations = buildChatTranscriptMessagePresentations(
-      [turn, firstAssistant, guidance, lastActivity, finalAssistant],
+      [turn, firstAssistant, guidance, lastActivity, secondGuidance, finalAssistant],
       { isCompletedAssistant: (entry) => entry.id === finalAssistant.id }
     )
 
     assert.deepEqual(
       presentations.map((presentation) => presentation.message.id),
-      ['turn', 'assistant-1', 'guidance', 'assistant-final']
+      ['turn', 'assistant-final']
     )
     assert.deepEqual(
-      presentations[3]?.activityLeadingMessages.map((entry) => entry.id),
-      ['last-activity']
+      presentations[1]?.activityLeadingMessages.map((entry) => entry.id),
+      ['assistant-1', 'guidance', 'last-activity', 'guidance-2']
     )
-    assert.deepEqual(presentations[3]?.activityTrailingMessages, [])
+    assert.deepEqual(presentations[1]?.activityTrailingMessages, [])
   })
 
   void test('下一轮已经开始时为漏失 marker 的上一轮补齐完成边界', () => {
@@ -277,10 +278,10 @@ void describe('会话消息语义', () => {
 
     assert.deepEqual(
       presentations.map((presentation) => presentation.message.id),
-      ['turn', 'assistant-1', 'guidance', 'assistant-final', 'turn-2']
+      ['turn', 'assistant-final', 'turn-2']
     )
-    assert.equal(presentations[3]?.implicitlyCompletedRun, true)
-    assert.deepEqual(presentations[3]?.activityLeadingMessages, [])
+    assert.equal(presentations[1]?.implicitlyCompletedRun, true)
+    assert.deepEqual(presentations[1]?.activityLeadingMessages, [firstAssistant, guidance])
   })
 
   void test('显式失败 marker 阻止 turn 边界把上一轮推断为完成', () => {
@@ -463,7 +464,7 @@ void test('运行中追加引导不会插到既有 assistant 块之间', () => {
   assert.ok(afterGuidanceIndex > guidanceIndex)
 })
 
-void test('运行完成后保留进度正文与引导，只折叠最终答复前的执行活动', () => {
+void test('运行完成后在本轮输入和最终答复之间折叠中途正文、引导与执行活动', () => {
   const markup = renderToStaticMarkup(
     createElement(
       ConversationLocalizationProvider,
@@ -492,8 +493,10 @@ void test('运行完成后保留进度正文与引导，只折叠最终答复前
 
   assert.equal(markup.match(/>已处理(?: [^<]+)?</g)?.length, 1)
   assert.match(markup, /aria-expanded="false"/)
-  assert.ok(markup.indexOf('引导前的进度正文。') < markup.indexOf('data-chat-message="guidance"'))
-  assert.ok(markup.indexOf('data-chat-message="guidance"') < markup.indexOf('>已处理<'))
+  const disclosure = markup.indexOf('>已处理<')
+  assert.ok(markup.indexOf('data-chat-message="turn"') < disclosure)
+  assert.ok(disclosure < markup.indexOf('最终总结留在已处理外面。'))
+  assert.doesNotMatch(markup, /引导前的进度正文。|data-chat-message="guidance"/)
   assert.doesNotMatch(markup, /根据补充要求完成剩余检查/)
   assert.match(markup, /最终总结留在已处理外面。/)
 })
@@ -519,7 +522,7 @@ void test('真实长任务在下一轮开始后即使漏存完成 marker 也生�
 
   assert.equal(markup.match(/>已处理(?: [^<]+)?</g)?.length, 1)
   assert.match(markup, /aria-expanded="false"/)
-  assert.match(markup, /data-chat-message="guidance"/)
+  assert.doesNotMatch(markup, /data-chat-message="guidance"/)
   assert.match(markup, /最终总结留在已处理外面。/)
 })
 
@@ -763,7 +766,7 @@ void test('同一轮中断后续跑完成，只在最终答复上方显示一个
     })
     const disclosure = 'data-slot="tool-activity-disclosure"'
     assert.equal(markup.match(/>已处理(?: [^<]+)?</g)?.length, 1)
-    assert.match(markup, /data-chat-message="continue"/)
+    assert.doesNotMatch(markup, /data-chat-message="continue"/)
     assert.ok(markup.indexOf(disclosure) < markup.indexOf('最终答复'))
   }
 })
