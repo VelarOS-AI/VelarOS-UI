@@ -7,16 +7,17 @@ import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
 const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[] }
+const fileReferenceHint = 'Use @ to reference files'
 let selected: string[] = []
 let fileChanges = 0
 let sends = 0
 let directSends = 0
 
 function Harness(): React.ReactElement {
-  return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key) => key }}>
+  return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key, params) => key === 'chat.runningInputShortcuts' ? `Shift+Enter · ${params?.modifier}+Enter` : key }}>
     <ConversationComposerPortProvider value={emptyConversationComposerPort}>
       <ChatInput control={{
-        input: { value: scene.value, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: (draft) => { sends++; if (draft?.sendWithoutGuidance) directSends++ } },
+        input: { value: scene.value, placeholder: fileReferenceHint, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: (draft) => { sends++; if (draft?.sendWithoutGuidance) directSends++ } },
         queue: { canEnqueue: scene.running },
         attachments: { files: scene.files, onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
         features: { voiceInput: false, mentionables: {
@@ -62,6 +63,7 @@ Object.assign(window, {
     keydown('Enter')
     await settle()
     expect(selected.join() === 'first' && scene.value === '' && sends === 0, 'Normal Enter must select the original highlighted mention')
+    expect(textarea().placeholder === fileReferenceHint, 'An idle composer must show the file reference hint')
     await update({ value: '@sample' })
     keydown('ArrowDown')
     await settle()
@@ -70,8 +72,10 @@ Object.assign(window, {
     expect(selected.join() === 'first,second', 'Normal arrow navigation and Enter must still select a mention')
     passed.push('mention modifiers preserve editing and ordinary navigation still selects')
 
-    for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey']] as const) {
+    for (const [platform, modifier, keyLabel] of [['Win32', 'ctrlKey', 'Ctrl'], ['MacIntel', 'metaKey', 'Cmd']] as const) {
       Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
+      await update({ running: true, value: '' })
+      expect(textarea().placeholder === `${fileReferenceHint} · Shift+Enter · ${keyLabel}+Enter`, `${platform} must show both file references and shortcuts`)
       await update({ running: true, value: '@sample' })
       const previousSends = directSends
       expect(!keydown('Enter', { shiftKey: true }).defaultPrevented, 'A running composer must allow a native newline')

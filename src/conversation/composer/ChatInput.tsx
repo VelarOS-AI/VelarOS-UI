@@ -382,9 +382,12 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
   const directSendKey = canEnqueue && !answering && !disabled && !hideSubmit
     ? (isMac ? 'Cmd' : 'Ctrl')
     : undefined
-  const inputPlaceholder = directSendKey
+  const runningInputShortcuts = directSendKey
     ? t('chat.runningInputShortcuts', { modifier: directSendKey })
-    : placeholder
+    : undefined
+  const inputPlaceholder = runningInputShortcuts && mentionables && control.input.placeholder
+    ? `${placeholder} · ${runningInputShortcuts}`
+    : runningInputShortcuts ?? placeholder
   const {
     options: followUpSuggestions = EmptyFollowUpSuggestions,
     selectedId: selectedFollowUpSuggestionId,
