@@ -791,7 +791,7 @@ void test('完成时没有引导的多个助手片段也只保留一个已处理
   assert.equal(JSON.stringify(entries), before)
 })
 
-void test('失败折叠活动并在外面保留真实终态', () => {
+void test('异常中断保留当前活动顺序和错误，等待正常结束再显示已处理', () => {
   for (const status of ['failed'] as const) {
     for (const withText of [false, true]) {
       const entries: ChatMessage[] = [
@@ -810,9 +810,8 @@ void test('失败折叠活动并在外面保留真实终态', () => {
         },
       ]
       const markup = renderSettledTranscript(entries, 'final', status)
-      assert.equal(markup.match(/>已处理(?: [^<]+)?</g)?.length, 1)
+      assert.doesNotMatch(markup, />已处理(?: [^<]+)?</g)
       assert.match(markup, /data-chat-message="guide"/)
-      assert.doesNotMatch(markup, /终止前思考/)
       // 正文末尾角标经 portal 挂载，SSR 只验证无正文时的独立终态角标。
       if (!withText) assert.match(markup, new RegExp(`aria-label="status\\.${status}`))
       if (withText) assert.match(markup, /最后正文标记/)

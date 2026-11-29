@@ -129,11 +129,11 @@ function Pane({
 }
 
 function renderResumedRun(
-  phase: 'starting' | 'reconnecting' | 'executing' | 'completed',
+  phase: 'starting' | 'reconnecting' | 'executing' | 'failed' | 'completed',
   maxAttempts: Nullable<number> = null,
   followupGuidance = false
 ): void {
-  const isStreaming = phase !== 'completed'
+  const isStreaming = phase !== 'completed' && phase !== 'failed'
   const hasOutput = phase === 'executing' || phase === 'completed'
   const interruptedMarker: ConversationMessageRunMarker = {
     messageId: 'interrupted',
@@ -163,10 +163,11 @@ function renderResumedRun(
     streamingAssistantMessageId: isStreaming && hasOutput ? 'resumed' : undefined,
     runtime: {
       ...conversation.runtime,
-      status: isStreaming ? 'running' : 'completed',
+      status: isStreaming ? 'running' : phase,
       teamPhase: followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
       connectionRetryAttempt: phase === 'reconnecting' ? 1 : null,
       connectionRetryMaxAttempts: maxAttempts,
+      lastError: phase === 'failed' ? 'Gateway upstream connection interrupted' : null,
     },
   }
   if (hasOutput)
@@ -191,7 +192,7 @@ function renderResumedRun(
       })
     }
   }
-  if (!isStreaming)
+  if (phase === 'completed')
     view.messageRunMarkers.push({
       ...interruptedMarker,
       messageId: 'resumed',
@@ -366,7 +367,7 @@ Object.assign(window, {
     measureResumedRun() {
       const pane = element('#pane-default')
       const statuses = [
-        ...pane.querySelectorAll<HTMLElement>('[class*="inlineNoticeRunning"][title]'),
+        ...pane.querySelectorAll<HTMLElement>('[data-chat-inline-notice][title]'),
       ]
       return {
         userBottom: [...pane.querySelectorAll('[data-conversation-kind="run-guidance"]')].at(-1)

@@ -108,8 +108,8 @@ test(
           assert.ok(label.top >= bubble.bottom && Math.abs(label.right - bubble.right) < 1)
         }
       }
-      const { starting, reconnecting, executing, completed, expanded, followupGuidance } = report.resumedRun
-      for (const phase of [starting, ...reconnecting, executing, followupGuidance]) {
+      const { starting, reconnecting, executing, failed, completed, expanded, followupGuidance } = report.resumedRun
+      for (const phase of [starting, ...reconnecting, executing, followupGuidance, failed]) {
         assert.equal(phase.statuses.length, 1)
         assert.ok(typeof phase.userBottom === 'number' && phase.statuses[0].top >= phase.userBottom, JSON.stringify(phase))
       }
@@ -117,6 +117,8 @@ test(
         reconnecting.map(({ statuses }) => statuses[0].text),
         ['Reconnecting 1/5', 'Reconnecting 1/7']
       )
+      assert.equal(failed.processedCount, 0)
+      assert.match(failed.statuses[0].text, /Gateway upstream connection interrupted/)
       for (const phase of [completed, expanded]) {
         assert.equal(phase.processedCount, 1)
         assert.equal(phase.hasFinalAnswer, true)

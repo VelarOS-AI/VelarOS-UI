@@ -121,7 +121,7 @@ export function shouldUseProcessedActivitySummaryBoundary({
 }: ProcessedActivitySummaryBoundarySignalOptions): boolean {
   if (isStreaming) return false
 
-  return runMarker?.status === 'completed' || runMarker?.status === 'failed'
+  return runMarker?.status === 'completed'
 }
 
 export function getAssistantResponseDurationMs(options: {

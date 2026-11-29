@@ -369,7 +369,9 @@ export function ChatConversationPane({
   const latestNoticeBoundary = visibleMessages.findLast(
     (message) => message.role === 'user' || message.id === activeAssistantMessageId
   )
-  const inlineNoticeMessageId = isTranscriptRunActive
+  const inlineNoticeMessageId = inlineNotice?.tone === 'error'
+    ? null
+    : isTranscriptRunActive
     ? latestNoticeBoundary?.role === 'user'
       ? null
       : activeAssistantMessageId

@@ -103,6 +103,9 @@ app.whenReady().then(async () => {
     await proof('renderResumedRun', 'executing', null, true)
     await proof('frame')
     results.resumedRun.followupGuidance = await proof('measureResumedRun')
+    await proof('renderResumedRun', 'failed', null, true)
+    await proof('frame')
+    results.resumedRun.failed = await proof('measureResumedRun')
     results.media = []
     for (const [completed, width] of [[0, 520], [1, 520], [2, 520], [4, 520], [4, 260]]) {
       await proof('renderMedia', completed, width)

@@ -20,7 +20,7 @@ export interface ChatTranscriptMessagePresentation {
 export interface ChatTranscriptMessagePresentationOptions {
   /** 正常完成的最终 assistant 承载本轮执行活动。 */
   isCompletedAssistant?: (message: ChatMessage) => boolean
-  isAbortedAssistant?: (message: ChatMessage) => boolean
+  isInterruptedAssistant?: (message: ChatMessage) => boolean
   /** 任意显式运行 marker 都优先于 turn 边界推断，避免把失败或等待态误判为完成。 */
   hasRunMarker?: (message: ChatMessage) => boolean
   /** 正在流式的 assistant：它所在的那次执行还没停。 */
@@ -115,7 +115,7 @@ function appendTurnPresentations(
     turnMessages.some((message) => message.role === 'assistant' && !!options.isRunEnd?.(message))
   if (
     terminalAnchorIndex > completedAnchorIndex &&
-    options.isAbortedAssistant?.(turnMessages[terminalAnchorIndex]!)
+    options.isInterruptedAssistant?.(turnMessages[terminalAnchorIndex]!)
   ) {
     turnMessages.forEach((message, index) => pushPresentation(message, index))
     return
