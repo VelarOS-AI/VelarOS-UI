@@ -666,7 +666,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     available: mentionables?.available ?? EmptyMentionables,
     selectedIds: mentionables?.selectedIds ?? EmptySelectedMentionIds,
     onToggleSelected: (id, selected) => mentionables?.onToggleSelected(id, selected),
-    onDelete: (id) => mentionables?.onDelete(id),
+    onDelete: (id) => mentionables?.onDelete?.(id),
     clearInput: () => applyTextareaValue('', textareaRef.current),
   })
   const activeMentionOptions = useMemo(() => {
@@ -1071,12 +1071,13 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
         header={t('chat.composerSlashFeatureHeader')}
       />
 
-      <ComposerMentionMenu
-        menu={mentionMenu}
-        // 表头/移除文案走来源注入；缺席才回落通用文案（菜单不替任何来源起名字）。
-        header={mentionables?.header ?? t('chat.composerMentionHeader')}
-        deleteLabel={mentionables?.deleteLabel ?? t('common.remove')}
-      />
+      {mentionables?.renderMenu ? mentionables.renderMenu(mentionMenu) : (
+        <ComposerMentionMenu
+          menu={mentionMenu}
+          header={mentionables?.header ?? t('chat.composerMentionHeader')}
+          deleteLabel={mentionables?.deleteLabel ?? t('common.remove')}
+        />
+      )}
 
       {beforeInput}
       <ChatInputCore

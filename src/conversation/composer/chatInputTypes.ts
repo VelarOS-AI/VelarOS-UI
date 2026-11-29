@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import type { UseComposerMentionMenuReturn } from './hooks/useComposerMentionMenu'
 import type { ChatVirtualPasteReference } from "./utils/chatVirtualPasteReferences";
 
 import type { RunProfileSelectionId } from "#contracts";
@@ -89,7 +92,8 @@ export interface ChatInputMentionables {
   /** 列表项移除按钮文案；缺席时回落通用文案。 */
   deleteLabel?: string;
   onToggleSelected: (id: string, selected: boolean) => void;
-  onDelete: (id: string) => void;
+  onDelete?: (id: string) => void;
+  renderMenu?: (menu: UseComposerMentionMenuReturn) => ReactNode;
 }
 
 export interface ChatInputManualTestPromptOption {

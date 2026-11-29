@@ -788,8 +788,8 @@ void test('完成时没有引导的多个助手片段也只保留一个已处理
   assert.equal(JSON.stringify(entries), before)
 })
 
-void test('失败和中止仍统一折叠活动并在外面保留真实终态', () => {
-  for (const status of ['failed', 'aborted'] as const) {
+void test('失败折叠活动并在外面保留真实终态', () => {
+  for (const status of ['failed'] as const) {
     for (const withText of [false, true]) {
       const entries: ChatMessage[] = [
         message('task', 'user', 'turn-input'),
@@ -815,6 +815,36 @@ void test('失败和中止仍统一折叠活动并在外面保留真实终态', 
       if (withText) assert.match(markup, /最后正文标记/)
     }
   }
+})
+
+void test('中止保留引导与工具活动的原始顺序，不显示已处理', () => {
+  const entries: ChatMessage[] = [
+    message('task', 'user', 'turn-input'),
+    {
+      ...message('before-stop', 'assistant'),
+      blocks: [{ type: 'text', text: '引导前的正文' }],
+    },
+    message('guide', 'user', 'run-guidance'),
+    {
+      ...message('after-stop', 'assistant'),
+      blocks: [{ type: 'thinking', text: '引导后的执行' }],
+    },
+    {
+      ...message('stopped', 'assistant'),
+      blocks: [
+        { type: 'text', text: '停止前的正文' },
+        { type: 'thinking', text: '停止前的执行' },
+      ],
+    },
+  ]
+  const markup = renderSettledTranscript(entries, 'stopped', 'aborted')
+  assert.doesNotMatch(markup, />已处理(?: [^<]+)?</u)
+  const before = markup.indexOf('data-chat-message="before-stop"')
+  const guide = markup.indexOf('data-chat-message="guide"')
+  const after = markup.indexOf('data-chat-message="after-stop"')
+  const lastText = markup.indexOf('停止前的正文')
+  const stopped = markup.indexOf('aria-label="status.aborted')
+  assert.ok(before >= 0 && guide > before && after > guide && lastText > after && stopped > lastText)
 })
 
 void test('通信边界保持独立且其后的执行片段仍统一折叠', () => {

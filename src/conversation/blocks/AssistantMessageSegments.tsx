@@ -382,7 +382,11 @@ function AssistantMessageSegmentsInner({
       animateStreamingText={shouldRevealStreamingText && segment.key === streamingTextSegmentKey}
       sessionId={sessionId}
       messageId={messageId}
-      runMarker={!isStreaming && runMarker && segment.key === lastTextSegmentKey ? runMarker : null}
+      runMarker={
+        !isStreaming && runMarker?.status !== 'aborted' && segment.key === lastTextSegmentKey
+          ? runMarker
+          : null
+      }
       blockIndex={getBlockIndex?.(segment.block)}
       formatPathForDisplay={formatPathForDisplay}
       onOpenBrowserLink={onOpenBrowserLink}
@@ -693,9 +697,11 @@ function AssistantMessageSegmentsInner({
         <React.Fragment key="activity-trailing">{activityTrailingElement}</React.Fragment>
       )
     }
-    // 运行角标平时挂在最后一段正文末尾；整条消息没有正文（只跑了脚本就被停下、失败）时单独画一行，停没停看得出来
+    // 中止角标放在全部内容之后，其他终态在没有正文时也独立显示。
     const standaloneMarker =
-      !isStreaming && !lastTextSegmentKey ? settledRunMarker(runMarker) : null
+      !isStreaming && (!lastTextSegmentKey || runMarker?.status === 'aborted')
+        ? settledRunMarker(runMarker)
+        : null
     if (standaloneMarker)
       renderedSegments.push(
         <div key="run-status" className={styles.standaloneStatusMarker}>

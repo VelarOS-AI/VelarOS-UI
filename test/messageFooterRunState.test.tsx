@@ -234,7 +234,7 @@ void describe('回答收尾件（复制与时间）什么时候出现', () => {
     assert.match(messageMarkup(completed, 'a2'), /chat\.copyAnswer/u)
   })
 
-  void test('被停下的运行没写出正文时，状态角标单独画一行；有正文时照旧挂在正文末尾', () => {
+  void test('被停下的运行在内容之后显示状态角标', () => {
     const scriptOnly: ChatMessage = {
       id: 'stopped',
       role: 'assistant',
@@ -272,8 +272,7 @@ void describe('回答收尾件（复制与时间）什么时候出现', () => {
       )
 
     assert.match(messageMarkup(render(scriptOnly), 'stopped'), /aria-label="status\.aborted/u)
-    // 有正文：角标由正文末尾的槽位挂（挂载后经 portal 放进去，静态渲染里还没有），不另起一行
     const withText = messageMarkup(render(message('answered', 'assistant')), 'answered')
-    assert.doesNotMatch(withText, /aria-label="status\.aborted/u)
+    assert.match(withText, /answered 的正文.*aria-label="status\.aborted/su)
   })
 })

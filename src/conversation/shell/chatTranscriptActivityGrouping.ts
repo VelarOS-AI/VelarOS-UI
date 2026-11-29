@@ -20,6 +20,7 @@ export interface ChatTranscriptMessagePresentation {
 export interface ChatTranscriptMessagePresentationOptions {
   /** 正常完成的最终 assistant 承载答复前连续的执行活动。 */
   isCompletedAssistant?: (message: ChatMessage) => boolean
+  isAbortedAssistant?: (message: ChatMessage) => boolean
   /** 任意显式运行 marker 都优先于 turn 边界推断，避免把失败或等待态误判为完成。 */
   hasRunMarker?: (message: ChatMessage) => boolean
   /** 正在流式的 assistant：它所在的那次执行还没停。 */
@@ -112,6 +113,13 @@ function appendTurnPresentations(
     completedAnchorIndex >= 0 ||
     implicitCompletedAnchorIndex >= 0 ||
     turnMessages.some((message) => message.role === 'assistant' && !!options.isRunEnd?.(message))
+  if (
+    terminalAnchorIndex > completedAnchorIndex &&
+    options.isAbortedAssistant?.(turnMessages[terminalAnchorIndex]!)
+  ) {
+    turnMessages.forEach((message, index) => pushPresentation(message, index))
+    return
+  }
   // 没有引导也可能因恢复或通信产生多条助手片段；终态统一归组，运行中不改变挂载身份。
   if (!hasGuidance && !hasSettledAnchor) {
     turnMessages.forEach((message, index) => pushPresentation(message, index))

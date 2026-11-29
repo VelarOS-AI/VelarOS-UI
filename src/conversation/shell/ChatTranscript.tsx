@@ -153,6 +153,7 @@ function ChatTranscriptInner({
       buildChatTranscriptMessagePresentations(messages, {
         isCompletedAssistant: (message) =>
           !getIsStreaming?.(message) && getRunMarker?.(message)?.status === 'completed',
+        isAbortedAssistant: (message) => getRunMarker?.(message)?.status === 'aborted',
         hasRunMarker: (message) => !!getRunMarker?.(message),
         isStreamingMessage: (message) => !!getIsStreaming?.(message),
         isRunEnd: (message) => isRunEndMarkerStatus(getRunMarker?.(message)?.status),

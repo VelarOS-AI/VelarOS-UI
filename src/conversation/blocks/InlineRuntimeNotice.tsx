@@ -82,6 +82,7 @@ function InlineRuntimeNoticeInner({
         displayNotice.tone === 'error' && 'inlineNoticeError'
       )}
       title={displayNotice.text}
+      data-chat-inline-notice={displayNotice.tone}
     >
       {displayNotice.tone === 'running'
         ? noticeIcon

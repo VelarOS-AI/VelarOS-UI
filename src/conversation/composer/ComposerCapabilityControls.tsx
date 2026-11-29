@@ -2,6 +2,8 @@ import { type ReactElement } from 'react'
 import {
   CaretRightIcon,
   FlaskIcon,
+  GameControllerIcon,
+  GitBranchIcon,
   GlobeSimpleIcon,
   ImageIcon,
   MagnifyingGlassIcon,
@@ -82,6 +84,8 @@ export function ComposerCapabilityIcon({
   if (normalized === 'web') return <GlobeSimpleIcon size={size} />
   if (normalized === 'image') return <ImageIcon size={size} />
   if (normalized === 'file' || normalized === 'attachment') return <PaperclipIcon size={size} />
+  if (normalized === 'control') return <GameControllerIcon size={size} />
+  if (normalized === 'git') return <GitBranchIcon size={size} />
   if (normalized === 'research') return <FlaskIcon size={size} />
   return <SparkleIcon size={size} />
 }

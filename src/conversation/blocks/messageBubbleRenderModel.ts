@@ -121,12 +121,7 @@ export function shouldUseProcessedActivitySummaryBoundary({
 }: ProcessedActivitySummaryBoundarySignalOptions): boolean {
   if (isStreaming) return false
 
-  // 折叠表示执行已结束，不把失败或中止伪装成正常完成。
-  return (
-    runMarker?.status === 'completed' ||
-    runMarker?.status === 'failed' ||
-    runMarker?.status === 'aborted'
-  )
+  return runMarker?.status === 'completed' || runMarker?.status === 'failed'
 }
 
 export function getAssistantResponseDurationMs(options: {
