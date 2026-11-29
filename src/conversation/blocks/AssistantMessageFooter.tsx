@@ -1,4 +1,4 @@
-import { memo, type ReactElement, useMemo } from 'react'
+import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
 
 import {
   MessageCopyButton,
@@ -18,12 +18,14 @@ function AssistantMessageFooterInner({
   runCostEstimate,
   copyLabel,
   copiedLabel,
+  actions,
   locale,
 }: {
   message: ChatMessage
   runCostEstimate: Nullable<RunCostEstimate>
   copyLabel: string
   copiedLabel: string
+  actions?: ReactNode
   locale: AppLocale
 }): Nullable<ReactElement> {
   const clipboardContent = useMemo(() => buildMessageClipboardContent(message), [message])
@@ -32,6 +34,7 @@ function AssistantMessageFooterInner({
   return (
     <div className={styles.assistantCopyFooter}>
       <MessageCopyButton content={clipboardContent} label={copyLabel} copiedLabel={copiedLabel} />
+      {actions}
       <div className={styles.assistantMessageMeta}>
         <MessageCostEstimate estimate={runCostEstimate} locale={locale} />
         <MessageTimestamp timestamp={message.timestamp} locale={locale} />

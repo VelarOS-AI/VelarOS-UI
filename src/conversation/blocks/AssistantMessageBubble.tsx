@@ -332,6 +332,7 @@ export function AssistantMessageBubble({
             runCostEstimate={toNullable(runCostEstimate)}
             copyLabel={t('chat.copyAnswer')}
             copiedLabel={t('chat.codeBlockCopied')}
+            actions={slots.assistantFooterActions?.({ message, sessionId })}
             locale={locale}
           />
         )}

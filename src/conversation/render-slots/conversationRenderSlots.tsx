@@ -95,6 +95,8 @@ export interface ConversationCodeBlockSlotProps {
  *   而这两格空白掉的是消息正文本身。可选性就是那道机械防线：不写它 = 官方实现。
  */
 export interface ConversationRenderSlots {
+  /** 宿主操作放在答复复制按钮之后。 */
+  assistantFooterActions?: (props: { message: ChatMessage; sessionId: string }) => Nullable<ReactElement>
   workerThreadPanel: (props: {
     threads: ConversationWorkerThread[]
     sessionId: string
