@@ -4,7 +4,7 @@ import { ChartBarIcon } from '@phosphor-icons/react'
 import { isNull } from '../../lib/runtime'
 import { HoverCard } from '../../primitives/overlays/HoverCard'
 
-import { resolveTaskUsageCache } from './taskUsagePresentation'
+import { type ChatCacheRates,resolveTaskUsageCache } from './taskUsagePresentation'
 
 import styles from './ChatTaskUsagePopover.module.css'
 
@@ -26,6 +26,7 @@ export interface ChatTaskUsageTotals {
 
 export interface ChatTaskUsagePopoverProps {
   total: ChatTaskUsageTotals
+  cacheRates?: ChatCacheRates
   locale: string
   labels: {
     title: string
@@ -41,6 +42,7 @@ export interface ChatTaskUsagePopoverProps {
 /** 紧凑的任务用量浮层；只负责展示，不持有会话、计价或请求归属策略。 */
 export function ChatTaskUsagePopover({
   total,
+  cacheRates,
   locale,
   labels,
 }: ChatTaskUsagePopoverProps): ReactElement {
@@ -69,13 +71,23 @@ export function ChatTaskUsagePopover({
               <span>{labels.output}</span>
               <strong>{compact.format(total.outputTokens)}</strong>
             </div>
-            <div
+            {!cacheRates && <div
               title={`${exact.format(total.cacheKnownReadTokens)} / ${exact.format(total.cacheKnownInputTokens)}`}
             >
               <span>{cache.partial ? labels.cacheKnown : labels.cache}</span>
               <strong>{percentLabel(totalPercent)}</strong>
-            </div>
+            </div>}
           </div>
+          {cacheRates && (
+            <div className={styles.cacheMetrics}>
+              <span>{labels.cache}</span>
+              <div className={styles.metrics}>
+                <div><span>{locale.startsWith('zh') ? '历史' : 'History'}</span><strong>{percentLabel(cacheRates.history)}</strong></div>
+                <div><span>{locale.startsWith('zh') ? '压缩后' : 'Since compaction'}</span><strong>{percentLabel(cacheRates.sinceCompaction)}</strong></div>
+                <div><span>{locale.startsWith('zh') ? '本轮' : 'Latest run'}</span><strong>{percentLabel(cacheRates.latestRun)}</strong></div>
+              </div>
+            </div>
+          )}
           <div className={styles.cacheTrack} data-unknown={isNull(totalPercent)} aria-hidden="true">
             <span style={{ '--task-cache-fill': `${totalPercent ?? 0}%` } as CSSProperties} />
           </div>

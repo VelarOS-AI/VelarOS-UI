@@ -79,6 +79,12 @@ app.whenReady().then(async () => {
     await proof('frame')
     results.narrow = await proof('measure')
     results.narrowColumns = await proof('measureColumns')
+    results.guidance = []
+    for (const width of [360, 700]) {
+      for (const long of [false, true]) {
+        results.guidance.push(await proof('measureGuidance', width, long))
+      }
+    }
     results.resumedRun = {}
     await proof('renderResumedRun', 'starting')
     results.resumedRun.starting = await proof('measureResumedRun')

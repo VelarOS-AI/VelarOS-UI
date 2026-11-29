@@ -336,7 +336,7 @@ void describe('会话消息语义', () => {
 const localization: ConversationI18nContextValue = {
   locale: 'zh-CN',
   t: (key) => {
-    if (key === 'chat.guidedConversation') return '已引导对话'
+    if (key === 'chat.guidanceQueued') return '队列中'
     if (key === 'chat.copyGuidance') return '复制引导'
     if (key === 'chat.codeBlockCopied') return '已复制'
     if (key === 'chat.processedActivity') return '已处理'
@@ -577,7 +577,7 @@ void test('运行内引导复用气泡视觉，但展示自己的标签和复制
   )
 
   assert.match(markup, /data-conversation-kind="run-guidance"/)
-  assert.match(markup, /已引导对话/)
+  assert.match(markup, /队列中/)
   assert.match(markup, /复制引导/)
   assert.doesNotMatch(markup, /chat\.rewind/)
 })

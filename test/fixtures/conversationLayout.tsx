@@ -14,6 +14,7 @@ import {
   conversationEnUSMessages,
   type ConversationI18nContextValue,
   ConversationLocalizationProvider,
+  conversationZhCNMessages,
 } from '../../src/conversation/i18n'
 import type {
   ConversationMessageRunMarker,
@@ -241,6 +242,32 @@ function element(selector: string): HTMLElement {
   if (!result) throw new Error(`Missing layout element: ${selector}`)
   return result
 }
+
+function measureGuidance(width: number, long: boolean) {
+  const i18n = {
+    locale: 'zh-CN',
+    setLocale: async () => {},
+    t: (key: string) => {
+      if (key === 'chat.guidanceApplied') return conversationZhCNMessages.chat.guidanceApplied
+      if (key === 'chat.guidanceQueued') return conversationZhCNMessages.chat.guidanceQueued
+      return key
+    },
+  } as const
+  flushSync(() => root.render(
+    <ConversationLocalizationProvider value={i18n}>
+      <section style={{ width }}>
+        <UserMessageBubble message={{
+          ...messages[0]!,
+          conversationKind: 'run-guidance',
+          guidanceStatus: long ? 'applied' : 'sent',
+          blocks: [{ type: 'text', text: long ? '将这个功能的自动化检查也加上。'.repeat(16) : '继续' }],
+        }} />
+      </section>
+    </ConversationLocalizationProvider>
+  ))
+  const label = element('[class*="guidedInputLabel"][title]')
+  return { text: label.textContent, label: rect(label), bubble: rect(element('p').parentElement!) }
+}
 function rect(element: HTMLElement) {
   const { left, right, top, bottom, width, height } = element.getBoundingClientRect()
   return { left, right, top, bottom, width, height }
@@ -314,6 +341,7 @@ Object.assign(window, {
       flushSync(() => root.render(<Harness custom={custom} width={width} />))
     },
     renderResumedRun,
+    measureGuidance,
     renderMedia,
     measureMedia,
     measureColumns() {

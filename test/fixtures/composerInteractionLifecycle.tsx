@@ -6,16 +6,18 @@ import { ConversationComposerPortProvider, emptyConversationComposerPort } from 
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const scene = { value: '@sample', disabled: false, acceptsFiles: true, files: [] as File[] }
+const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[] }
 let selected: string[] = []
 let fileChanges = 0
 let sends = 0
+let directSends = 0
 
 function Harness(): React.ReactElement {
   return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key) => key }}>
     <ConversationComposerPortProvider value={emptyConversationComposerPort}>
       <ChatInput control={{
-        input: { value: scene.value, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: () => { sends++ } },
+        input: { value: scene.value, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: (draft) => { sends++; if (draft?.sendWithoutGuidance) directSends++ } },
+        queue: { canEnqueue: scene.running },
         attachments: { files: scene.files, onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
         features: { voiceInput: false, mentionables: {
           available: [{ id: 'first', label: 'sample.ts', body: 'First file' }, { id: 'second', label: 'second-sample.ts', body: 'Second file' }],
@@ -37,8 +39,8 @@ const textarea = (): HTMLTextAreaElement => document.querySelector('textarea')!
 const inputRoot = (): HTMLElement => document.querySelector('[data-chat-input-root]')!
 const hasOverlay = (): boolean => inputRoot().textContent!.includes('chat.dropFilesHere')
 const expect = (condition: boolean, message: string): void => { if (!condition) throw Error(message) }
-function keydown(key: string, shiftKey = false): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true })
+function keydown(key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, ...modifiers, bubbles: true, cancelable: true })
   textarea().dispatchEvent(event)
   return event
 }
@@ -52,7 +54,7 @@ Object.assign(window, {
     render()
     await settle()
     for (const key of ['Enter', 'ArrowDown', 'ArrowUp']) {
-      const event = keydown(key, true)
+      const event = keydown(key, { shiftKey: true })
       await settle()
       expect(!event.defaultPrevented, `The mention menu consumed Shift+${key}`)
       expect(scene.value === '@sample' && selected.length === 0 && sends === 0, `Shift+${key} changed the draft or mention selection`)
@@ -67,6 +69,20 @@ Object.assign(window, {
     await settle()
     expect(selected.join() === 'first,second', 'Normal arrow navigation and Enter must still select a mention')
     passed.push('mention modifiers preserve editing and ordinary navigation still selects')
+
+    for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey']] as const) {
+      Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
+      await update({ running: true, value: '@sample' })
+      const previousSends = directSends
+      expect(!keydown('Enter', { shiftKey: true }).defaultPrevented, 'A running composer must allow a native newline')
+      const event = keydown('Enter', { [modifier]: true })
+      await settle()
+      expect(event.defaultPrevented && directSends === previousSends + 1, `${platform} must submit an independent message with the mention menu open`)
+      expect(selected.join() === 'first,second', 'Direct send must bypass mention selection')
+    }
+    Reflect.deleteProperty(navigator, 'platform')
+    await update({ running: false })
+    passed.push('Windows and Mac expose independent sending during a run')
 
     const transfer = new DataTransfer()
     transfer.items.add(new File(['attachment'], 'proof.txt', { type: 'text/plain' }))

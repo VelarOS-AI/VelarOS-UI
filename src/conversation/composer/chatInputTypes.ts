@@ -10,6 +10,7 @@ export interface ChatInputSendDraft {
   value?: string;
   files?: File[];
   virtualPasteReferences?: ChatVirtualPasteReference[];
+  sendWithoutGuidance?: boolean;
 }
 
 export interface ChatInputRunProfileControl {
@@ -48,6 +49,7 @@ export interface ChatInputSelectionRange {
 export type ComposerSubmenuId = "quick-prompts" | "features";
 
 export interface ChatInputQueuedDraft {
+  sendWithoutGuidance?: boolean;
   id: string;
   value: string;
   files: File[];

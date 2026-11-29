@@ -1,6 +1,6 @@
 import { createContext, type ReactElement, type ReactNode, useContext } from 'react'
 
-import type { ActiveContextArtifact, ChatGoalLifecycleAction } from '#contracts'
+import type { ActiveContextArtifact, ChatAttachmentMeta, ChatGoalLifecycleAction, SerializedImageAttachment } from '#contracts'
 
 /**
  * 会话壳的**动作注入端口**（pass-4 收口）——把 `ChatConversationPane` 的目标生命周期 IPC 站点
@@ -17,6 +17,7 @@ export interface ConversationGoalLifecycleResult {
 }
 
 export interface ConversationActionPort {
+  readImageAttachments?: (attachments: readonly ChatAttachmentMeta[]) => Promise<SerializedImageAttachment[]>
   getGoalLifecycle: (sessionId: string) => Promise<ConversationGoalLifecycleResult>
   updateGoalLifecycle: (
     sessionId: string,
@@ -44,6 +45,10 @@ export const emptyConversationActionPort: ConversationActionPort = Object.freeze
 })
 
 const ConversationActionPortContext = createContext<Nullable<ConversationActionPort>>(null)
+
+export function useConversationImageAttachmentReader(): ConversationActionPort['readImageAttachments'] {
+  return useContext(ConversationActionPortContext)?.readImageAttachments
+}
 
 export function ConversationActionPortProvider({
   value,

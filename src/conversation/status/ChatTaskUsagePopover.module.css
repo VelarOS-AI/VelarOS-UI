@@ -77,3 +77,9 @@
   color: var(--muted-foreground);
   text-align: right;
 }
+
+.cacheMetrics {
+  display: grid;
+  gap: 5px;
+  margin-top: 9px;
+}

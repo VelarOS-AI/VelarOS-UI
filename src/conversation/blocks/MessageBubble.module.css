@@ -26,12 +26,15 @@
 }
 
 .userRow {
-  @apply relative flex min-w-0 items-end gap-2.5;
+  @apply relative flex min-w-0 justify-end;
+  flex-wrap: wrap-reverse;
+  align-items: end;
+  gap: 2px 10px;
   max-width: min(820px, 92%);
 }
 
 .userLeftMeta {
-  @apply flex shrink-0 flex-col items-end justify-end;
+  @apply flex shrink-0 max-w-full flex-col items-end justify-end;
 }
 
 .userCopySlot {
@@ -1866,23 +1869,9 @@
   font-weight: 500;
 }
 
-/* 窄侧栏仅调整状态文案；时间在消息内正常占高，操作仍悬浮在气泡旁。 */
-@container chat-conversation-body (max-width: 520px) {
-  .userRow {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: flex-end;
-    gap: 2px;
-  }
-
-  .userLeftMeta {
-    max-width: 100%;
-  }
-}
-
 @media (max-width: 720px) {
   .userRow {
-    gap: 8px;
+    column-gap: 8px;
   }
 
   .messageTimestamp {

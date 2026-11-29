@@ -9,6 +9,7 @@ import { ImagePreviewDialog } from '@velaros-ai/ui/primitives/overlays/ImagePrev
 import { useConversationI18n } from '../i18n'
 import type { ConversationRewindPlan } from '../projection'
 import { useImagePreviewDialogMessages } from '../react-hooks/useImagePreviewDialogMessages'
+import { useConversationImageAttachmentReader } from '../shell/conversationActionPort'
 
 import { MessageCopyButton, MessageRewindButton, MessageTimestamp } from './MessageBubbleActions'
 import { buildPreviewItems, extractMessageText } from './messageBubbleRenderModel'
@@ -65,7 +66,19 @@ function UserMessageBubbleInner({
   const copyText = useMemo(() => extractMessageText(message), [message])
   const clipboardContent = useMemo(() => buildMessageClipboardContent(message), [message])
   const attachments = message.attachments ?? EmptyAttachments
-  const imageAttachments = message.serialized?.imageAttachments ?? EmptyImageAttachments
+  const readImages = useConversationImageAttachmentReader()
+  const storedImages = message.serialized?.imageAttachments
+  const [loaded, setLoaded] = useState<{ messageId: string; images: SerializedImageAttachment[] }>()
+  const imageAttachments = storedImages ??
+    (loaded?.messageId === message.id ? loaded.images : EmptyImageAttachments)
+  useEffect(() => {
+    if (!readImages || storedImages || !attachments.some((attachment) => attachment.kind === 'image')) return
+    let active = true
+    void readImages(attachments).then((images) => {
+      if (active) setLoaded({ messageId: message.id, images })
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [attachments, message.id, readImages, storedImages])
   const browserElementSelections = message.browserElementSelections ?? EmptyBrowserElementSelections
   const [previewOpenIndex, setPreviewOpenIndex] = useState<Nullable<number>>(null)
   const previewItems = useMemo(
@@ -90,17 +103,15 @@ function UserMessageBubbleInner({
   const guidanceLabel =
     guidanceStatus === 'awaiting-decision'
       ? t('chat.awaitingUserDecision')
-      : guidanceStatus === 'pending'
-        ? t('chat.guidingConversation')
+      : guidanceStatus === 'pending' || guidanceStatus === 'sent'
+        ? t('chat.guidanceQueued')
         : guidanceStatus === 'accepted'
           ? t('chat.guidanceAccepted')
           : guidanceStatus === 'applied'
             ? t('chat.guidanceApplied')
             : guidanceStatus === 'paused'
               ? t('chat.guidancePaused')
-              : guidanceStatus === 'sent'
-                ? t('chat.guidedConversation')
-                : null
+              : null
   // 同伴署名：这条 user 消息是同组另一条会话写的，不是用户本人。
   //
   // 与引导标签**互斥且优先**：一条消息不可能既是用户的运行中引导、又是同伴投来的，而万一两个

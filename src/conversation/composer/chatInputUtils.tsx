@@ -174,6 +174,13 @@ export function appendVoiceTranscript(base: string, addition: string): string {
 // ─── File normalization ───────────────────────────────────────────────────────
 
 export function normalizeIncomingFile(file: File, index: number): File {
+  if (!file.type || file.type === 'application/octet-stream') {
+    const extension = file.name.match(/\.(png|jpe?g|gif|webp|avif|bmp)$/iu)?.[1]?.toLowerCase()
+    if (extension) {
+      const type = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`
+      return new File([file], file.name, { type, lastModified: file.lastModified })
+    }
+  }
   if (file.name && file.name !== 'image.png') return file
   const ext = file.type.split('/')[1] ?? 'bin'
   const newName = `image-${index + 1}.${ext}`

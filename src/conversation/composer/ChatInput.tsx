@@ -378,6 +378,13 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     hideSubmit = false,
   } = control.chrome ?? {}
   const { isStreaming = false, canStop = false, onStop } = control.streaming ?? {}
+  const isMac = /^Mac/u.test(globalThis.navigator?.platform ?? '')
+  const directSendKey = canEnqueue && !answering && !disabled && !hideSubmit
+    ? (isMac ? 'Cmd' : 'Ctrl')
+    : undefined
+  const inputPlaceholder = directSendKey
+    ? t('chat.runningInputShortcuts', { modifier: directSendKey })
+    : placeholder
   const {
     options: followUpSuggestions = EmptyFollowUpSuggestions,
     selectedId: selectedFollowUpSuggestionId,
@@ -490,6 +497,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     disabled,
     hideSubmit,
     isStreaming,
+    directSendKey,
     onSend: guardedOnSend,
     isComposing,
     voiceInsertBridgeRef,
@@ -1219,7 +1227,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
                   isComposing.current = false
                 }}
                 // 幽灵文本已经占着这一格；再画一层占位符就是两段字叠在一起。
-                placeholder={inlineGhostRemainder && isEmpty(value) ? '' : placeholder}
+                placeholder={inlineGhostRemainder && isEmpty(value) ? '' : inputPlaceholder}
                 disabled={composerDisabled}
                 rows={isCompact ? 1 : 2}
                 className={cx('textarea', !!inlineSuggestionHint && 'textareaWithCompletion')}

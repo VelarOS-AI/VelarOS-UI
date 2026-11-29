@@ -36,6 +36,7 @@ export interface UseChatInputDraftActionsParams {
   disabled: boolean
   hideSubmit: boolean
   isStreaming: boolean
+  directSendKey?: 'Ctrl' | 'Cmd'
   onSend: (draft?: ChatInputSendDraft) => void | Promise<void>
   isComposing: MutableRefObject<boolean>
   voiceInsertBridgeRef: MutableRefObject<Nullable<ChatInputVoiceInsertBridge>>
@@ -70,6 +71,7 @@ export function useChatInputDraftActions({
   disabled,
   hideSubmit,
   isStreaming,
+  directSendKey,
   onSend,
   isComposing,
   voiceInsertBridgeRef,
@@ -88,7 +90,7 @@ export function useChatInputDraftActions({
   const isSubmittingRef = useRef(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const requestSend = useMemoizedFn(async (draft?: ChatInputSendDraft): Promise<void> => {
+  const requestSend = useMemoizedFn(async (draft?: ChatInputSendDraft, sendWithoutGuidance = false): Promise<void> => {
     if (isSubmittingRef.current || disabledLatest.current || hideSubmitLatest.current) return
 
     const sendDraft = draft ?? {
@@ -108,6 +110,7 @@ export function useChatInputDraftActions({
       await onSendLatest.current({
         ...sendDraft,
         value: limitedValue.value,
+        ...(sendWithoutGuidance ? { sendWithoutGuidance: true } : {}),
       })
     } finally {
       isSubmittingRef.current = false
@@ -188,8 +191,10 @@ export function useChatInputDraftActions({
   }
 
   const handleKeyDown = (e: KeyboardEvent): void => {
-    if (isComposing.current) return
-    if (!hideSubmit && e.key === 'Enter' && !e.shiftKey) {
+    if (isComposing.current || e.nativeEvent.isComposing) return
+    if (!hideSubmit && e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+      const direct = directSendKey === 'Cmd' ? e.metaKey && !e.ctrlKey : directSendKey === 'Ctrl' && e.ctrlKey && !e.metaKey
+      if ((e.ctrlKey || e.metaKey) && directSendKey && !direct) return
       e.preventDefault()
       if (
         !disabled &&
@@ -199,7 +204,7 @@ export function useChatInputDraftActions({
           !isEmpty(virtualPasteReferences) ||
           auxiliaryContentCount > 0)
       )
-        void requestSend()
+        void requestSend(undefined, direct)
     }
   }
 

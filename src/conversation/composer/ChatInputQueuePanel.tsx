@@ -241,7 +241,7 @@ export const ChatInputQueuePanel = memo(function ChatInputQueuePanel({
                       <PlayIcon size={13} />
                     </IconButton>
                   )}
-                  {onQueuedDraftGuide && isStreaming && (
+                  {onQueuedDraftGuide && isStreaming && !item.sendWithoutGuidance && (
                     <IconButton
                       size="icon-sm"
                       className={styles.queueSendButton}

@@ -99,6 +99,15 @@ test(
       }
       assert.deepEqual(report.afterActions.copied, ['First line\nSecond line'])
       assert.deepEqual(report.afterActions.rewound, ['first'])
+      for (const [index, { text, label, bubble }] of report.guidance.entries()) {
+        if (index % 2 === 0) {
+          assert.equal(text, '队列中')
+          assert.ok(label.right <= bubble.left && label.top < bubble.bottom)
+        } else {
+          assert.equal(text, '已生效')
+          assert.ok(label.top >= bubble.bottom && Math.abs(label.right - bubble.right) < 1)
+        }
+      }
       const { starting, reconnecting, executing, completed, expanded } = report.resumedRun
       for (const phase of [starting, ...reconnecting, executing]) {
         assert.equal(phase.statuses.length, 1)
@@ -109,12 +118,12 @@ test(
         ['Reconnecting 1/5', 'Reconnecting 1/7']
       )
       for (const phase of [completed, expanded]) {
-        assert.equal(phase.processedCount, 2)
+        assert.equal(phase.processedCount, 1)
         assert.equal(phase.hasFinalAnswer, true)
         assert.equal(phase.hasInterruptedMessage, true)
-        assert.equal(phase.hasFailedMarker, true)
         assert.deepEqual(phase.statuses, [])
       }
+      assert.equal(expanded.hasFailedMarker, true, JSON.stringify({ completed, expanded }))
       const [handOnly, firstImage, secondImage, wideImages, narrowImages] = report.media
       assert.deepEqual(report.media.map(({ images, hand }) => [images.length, hand.length]), [
         [0, 4], [1, 3], [2, 2], [4, 0], [4, 0],

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 
 import type { ChatTaskUsageTotals } from '../src/conversation/status/ChatTaskUsagePopover'
-import { resolveTaskUsageCache } from '../src/conversation/status/taskUsagePresentation'
+import { resolveTaskUsageCache, summarizeChatCacheRates } from '../src/conversation/status/taskUsagePresentation'
 
 const complete: ChatTaskUsageTotals = {
   requests: 98,
@@ -16,6 +16,22 @@ const complete: ChatTaskUsageTotals = {
   cacheKnownInputTokens: 5_585_770,
   cacheKnownReadTokens: 4_932_480,
 }
+
+void test('缓存率按实际用量加权，分别保留历史、压缩后和最新一轮', () => {
+  const entries = [
+    { timestamp: 10, inputTokens: 1000, cacheReadInputTokens: 800 },
+    { timestamp: 20, inputTokens: 900, cacheReadInputTokens: 900 },
+    { timestamp: 30, inputTokens: 100, cacheReadInputTokens: 0 },
+    { timestamp: 31, inputTokens: 90_000 },
+    { timestamp: 32, inputTokens: 90_000, cacheReadInputTokens: 0, scope: 'auxiliary' as const },
+  ]
+  assert.deepEqual(summarizeChatCacheRates(entries, 20, 30), {
+    history: 85, sinceCompaction: 90, latestRun: 0,
+  })
+  assert.deepEqual(summarizeChatCacheRates(entries, 40, 40), {
+    history: 85, sinceCompaction: null, latestRun: null,
+  })
+})
 
 void test('完整数据正常显示整体加权命中率', () => {
   const cache = resolveTaskUsageCache(complete)
