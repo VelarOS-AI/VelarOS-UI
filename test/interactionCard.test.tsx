@@ -241,6 +241,22 @@ void describe('interaction card', () => {
     assert.match(html, />批准</)
   })
 
+  void test('a host can show the target before the user approves', () => {
+    const html = render(
+      createElement(InteractionCard, {
+        block: {
+          type: 'interaction',
+          id: 'cross-repository',
+          kind: 'confirm',
+          message: '允许跨仓修改？\n本次请求访问：/tmp/other/repository',
+          status: 'pending',
+          showDetails: true,
+        },
+      })
+    )
+    assert.match(html, /允许跨仓修改？.*本次请求访问：\/tmp\/other\/repository.*>拒绝<.*>批准</s)
+  })
+
   void test('the sign-in wall continues or cancels; a plain question takes a written answer', () => {
     const login = render(
       createElement(InteractionCard, {

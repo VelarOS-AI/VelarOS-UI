@@ -146,8 +146,7 @@ function PendingQuestion({ block, onAnswer }: PendingProps): ReactElement {
 }
 
 /**
- * 等回答时的外框：左边图标，第一行说明做标题，下面是作答区。确认、危险命令与登录墙只有一行标题（太长截断），
- * 其余的说明与命令全文不摊开，回答过之后点开回看；一句话的提问与能力申请才把其余的说明写在标题下面。
+ * 等回答时的外框：左边图标，第一行说明做标题，下面是作答区。确认卡由宿主选择是否在决定前展示详细说明。
  */
 function PendingFrame({
   block,
@@ -157,7 +156,8 @@ function PendingFrame({
   children: ReactNode
 }): ReactElement {
   const { t } = useConversationI18n()
-  const titleOnly = block.kind === 'confirm' || block.kind === 'danger' || block.kind === 'login'
+  const titleOnly =
+    !block.showDetails && (block.kind === 'confirm' || block.kind === 'danger' || block.kind === 'login')
   const { rest } = splitInteractionMessage(block.message)
 
   return (

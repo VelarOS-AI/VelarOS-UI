@@ -471,6 +471,8 @@ export interface InteractionBlock {
   fields?: InteractionField[]
   /** 危险命令的操作：命令与它的工作目录。 */
   operation?: { label: string; target?: string }
+  /** 在用户决定前展示确认标题后的详细说明。 */
+  showDetails?: boolean
   status: InteractionStatus
   answer?: InteractionAnswer
 }
