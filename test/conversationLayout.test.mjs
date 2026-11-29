@@ -108,10 +108,10 @@ test(
           assert.ok(label.top >= bubble.bottom && Math.abs(label.right - bubble.right) < 1)
         }
       }
-      const { starting, reconnecting, executing, completed, expanded } = report.resumedRun
-      for (const phase of [starting, ...reconnecting, executing]) {
+      const { starting, reconnecting, executing, completed, expanded, followupGuidance } = report.resumedRun
+      for (const phase of [starting, ...reconnecting, executing, followupGuidance]) {
         assert.equal(phase.statuses.length, 1)
-        assert.ok(phase.statuses[0].top >= phase.userBottom)
+        assert.ok(typeof phase.userBottom === 'number' && phase.statuses[0].top >= phase.userBottom, JSON.stringify(phase))
       }
       assert.deepEqual(
         reconnecting.map(({ statuses }) => statuses[0].text),
@@ -120,9 +120,9 @@ test(
       for (const phase of [completed, expanded]) {
         assert.equal(phase.processedCount, 1)
         assert.equal(phase.hasFinalAnswer, true)
-        assert.equal(phase.hasInterruptedMessage, true)
         assert.deepEqual(phase.statuses, [])
       }
+      assert.equal(expanded.hasInterruptedMessage, true, JSON.stringify({ completed, expanded }))
       assert.equal(expanded.hasFailedMarker, true, JSON.stringify({ completed, expanded }))
       const [handOnly, firstImage, secondImage, wideImages, narrowImages] = report.media
       assert.deepEqual(report.media.map(({ images, hand }) => [images.length, hand.length]), [

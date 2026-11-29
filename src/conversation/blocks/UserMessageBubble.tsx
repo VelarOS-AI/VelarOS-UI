@@ -103,15 +103,13 @@ function UserMessageBubbleInner({
   const guidanceLabel =
     guidanceStatus === 'awaiting-decision'
       ? t('chat.awaitingUserDecision')
-      : guidanceStatus === 'pending' || guidanceStatus === 'sent'
+      : guidanceStatus === 'pending' || guidanceStatus === 'sent' || guidanceStatus === 'accepted'
         ? t('chat.guidanceQueued')
-        : guidanceStatus === 'accepted'
-          ? t('chat.guidanceAccepted')
-          : guidanceStatus === 'applied'
-            ? t('chat.guidanceApplied')
-            : guidanceStatus === 'paused'
-              ? t('chat.guidancePaused')
-              : null
+        : guidanceStatus === 'applied'
+          ? t('chat.guidanceApplied')
+          : guidanceStatus === 'paused'
+            ? t('chat.guidancePaused')
+            : null
   // 同伴署名：这条 user 消息是同组另一条会话写的，不是用户本人。
   //
   // 与引导标签**互斥且优先**：一条消息不可能既是用户的运行中引导、又是同伴投来的，而万一两个

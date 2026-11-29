@@ -365,9 +365,14 @@ export function ChatConversationPane({
     () => [goalLifecycleDockItemId, activeDockPlanItemId].filter(isPresent),
     [activeDockPlanItemId, goalLifecycleDockItemId]
   )
-  // 新执行还没有助手消息时，运行提示直接排在新输入之后。终态提示才使用历史消息锚点。
+  // 运行中发出引导后，状态跟到新消息下方，流式内容仍留在原来的助手消息里。
+  const latestNoticeBoundary = visibleMessages.findLast(
+    (message) => message.role === 'user' || message.id === activeAssistantMessageId
+  )
   const inlineNoticeMessageId = isTranscriptRunActive
-    ? activeAssistantMessageId
+    ? latestNoticeBoundary?.role === 'user'
+      ? null
+      : activeAssistantMessageId
     : hasTurnInputAfterLatestAssistant
       ? null
       : latestAssistantMessageId

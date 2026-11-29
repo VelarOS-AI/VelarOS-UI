@@ -92,7 +92,6 @@ export const conversationZhCNMessages = {
     goalCompletedWithDetails: '已完成目标 · {details}',
     goalDockContinueGuidance:
       '基于当前实际状态继续推进原目标；保留已完成的工作，先确认未完成事项与未执行输入，再继续。',
-    guidanceAccepted: '已接收',
     guidanceApplied: '已生效',
     guidancePaused: '未执行',
     guidanceQueued: '队列中',
@@ -500,7 +499,6 @@ export const conversationEnUSMessages = {
     goalCompletedWithDetails: 'Goal completed · {details}',
     goalDockContinueGuidance:
       'Continue the original goal from the current actual state. Preserve completed work and check remaining work and unexecuted inputs before proceeding.',
-    guidanceAccepted: 'Received',
     guidanceApplied: 'Applied',
     guidancePaused: 'Not applied',
     guidanceQueued: 'Queued',

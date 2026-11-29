@@ -130,7 +130,8 @@ function Pane({
 
 function renderResumedRun(
   phase: 'starting' | 'reconnecting' | 'executing' | 'completed',
-  maxAttempts: Nullable<number> = null
+  maxAttempts: Nullable<number> = null,
+  followupGuidance = false
 ): void {
   const isStreaming = phase !== 'completed'
   const hasOutput = phase === 'executing' || phase === 'completed'
@@ -163,7 +164,7 @@ function renderResumedRun(
     runtime: {
       ...conversation.runtime,
       status: isStreaming ? 'running' : 'completed',
-      teamPhase: phase === 'starting' ? 'creating-task' : 'executing',
+      teamPhase: followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
       connectionRetryAttempt: phase === 'reconnecting' ? 1 : null,
       connectionRetryMaxAttempts: maxAttempts,
     },
@@ -178,6 +179,18 @@ function renderResumedRun(
       ],
       timestamp: 4,
     })
+  if (followupGuidance) {
+    for (const [index, text] of ['Move the label in.', 'Use the earlier angle.'].entries()) {
+      view.messages.push({
+        id: `follow-up-${index}`,
+        role: 'user',
+        conversationKind: 'run-guidance',
+        guidanceStatus: 'applied',
+        blocks: [{ type: 'text', text }],
+        timestamp: 5 + index,
+      })
+    }
+  }
   if (!isStreaming)
     view.messageRunMarkers.push({
       ...interruptedMarker,
@@ -356,8 +369,8 @@ Object.assign(window, {
         ...pane.querySelectorAll<HTMLElement>('[class*="inlineNoticeRunning"][title]'),
       ]
       return {
-        userBottom: pane.querySelector('[data-message-id="continue"]')?.getBoundingClientRect()
-          .bottom,
+        userBottom: [...pane.querySelectorAll('[data-conversation-kind="run-guidance"]')].at(-1)
+          ?.getBoundingClientRect().bottom,
         statuses: statuses.map((entry) => ({ top: rect(entry).top, text: entry.title })),
         processedCount: [
           ...pane.querySelectorAll('[data-slot="tool-activity-disclosure"] > button'),
