@@ -75,6 +75,7 @@ export {
   clampChatComposerInput,
   formatChatComposerLimitViolation,
 } from './utils/chatComposerLimits'
+export { formatVirtualPasteReferencesForMessage } from './utils/chatVirtualPasteReferences'
 
 // ── 复用型 hooks（供 ScheduledTaskComposerDialog / 宿主装配复用）───────────────
 export type { ChatInputComposerAddMenuBridgeInput } from './hooks/buildChatInputComposerAddMenuProps'

@@ -110,7 +110,7 @@ export function useChatInputDraftActions({
       await onSendLatest.current({
         ...sendDraft,
         value: limitedValue.value,
-        ...(sendWithoutGuidance ? { sendWithoutGuidance: true } : {}),
+        sendWithoutGuidance: sendWithoutGuidance ? true : sendDraft.sendWithoutGuidance,
       })
     } finally {
       isSubmittingRef.current = false

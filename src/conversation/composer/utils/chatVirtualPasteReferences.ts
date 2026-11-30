@@ -1,7 +1,8 @@
-import type { AppLocale } from '#contracts'
-import { isBlank, isEmpty,truncate } from '#internal/runtime'
+import { isBlank, truncate } from '#internal/runtime'
 
-export const ChatComposerVirtualPasteMinChars = 8_000
+const VirtualPasteMinChars = 2_000
+const VirtualPasteMinLines = 20
+const VirtualPasteTitleMaxChars = 42
 
 const VirtualPasteMarkerPrefix = '{{paste:'
 const VirtualPasteMarkerSuffix = '}}'
@@ -10,6 +11,7 @@ export interface ChatVirtualPasteReference {
   id: string
   marker: string
   title: string
+  text: string
   charCount: number
   lineCount: number
   createdAt: number
@@ -24,7 +26,9 @@ export function shouldVirtualizePastedText(input: {
   if (isBlank(text)) return false
 
   return (
-    text.length >= ChatComposerVirtualPasteMinChars || input.nextInputLength > input.maxInputChars
+    text.length >= VirtualPasteMinChars ||
+    text.split(/\r?\n/u, VirtualPasteMinLines).length >= VirtualPasteMinLines ||
+    input.nextInputLength > input.maxInputChars
   )
 }
 
@@ -38,56 +42,41 @@ export function createVirtualPasteReference(input: {
   createdAt?: number
 }): ChatVirtualPasteReference {
   const trimmedText = input.text.trim()
-  const firstLine = trimmedText
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .find((line) => !isBlank(line))
-  const title = truncate((firstLine ?? input.id).replace(/\s+/gu, ' '), 42)
-  const lineCount = isBlank(trimmedText) ? 0 : trimmedText.split(/\r?\n/u).length
+  const [firstLine = input.id] = trimmedText.split(/\r?\n/u, 1)
+  const lineCount = input.text.split(/\r?\n/u).length
+  const prefix = firstLine.trim().replace(/\s+/gu, ' ')
+  const title =
+    trimmedText !== firstLine && prefix.length <= VirtualPasteTitleMaxChars
+      ? `${prefix}…`
+      : truncate(prefix, VirtualPasteTitleMaxChars)
 
   return {
     id: input.id,
     marker: createVirtualPasteMarker(input.id),
     title,
+    text: input.text,
     charCount: input.text.length,
     lineCount,
     createdAt: input.createdAt ?? Date.now(),
   }
 }
 
-export function formatVirtualPasteReference(
-  reference: ChatVirtualPasteReference,
-  locale: AppLocale
-): string {
-  const charUnit = locale === 'zh-CN' ? '字符' : 'chars'
-  const lineUnit = locale === 'zh-CN' ? '行' : 'lines'
-
-  return `粘贴索引 ${reference.id}: ${reference.title} (${reference.charCount} ${charUnit}, ${reference.lineCount} ${lineUnit})`
-}
-
+/** 将粘贴卡片原样随消息提交，输入框中已有的引用占位符按原位置展开。 */
 export function formatVirtualPasteReferencesForMessage(input: {
   text: string
   references: readonly ChatVirtualPasteReference[]
-  locale: AppLocale
 }): string {
-  let nextText = input.text.trim()
-  const appendedReferences: ChatVirtualPasteReference[] = []
+  const referencesByMarker = new Map(input.references.map((reference) => [reference.marker, reference]))
+  const usedMarkers = new Set<string>()
+  const text = input.text.trim().replace(/\{\{paste:paste-\d+\}\}/gu, (marker) => {
+    const reference = referencesByMarker.get(marker)
+    if (!reference) return marker
+    usedMarkers.add(marker)
+    return reference.text
+  })
+  const appendedText = input.references
+    .filter((reference) => !usedMarkers.has(reference.marker))
+    .map((reference) => reference.text)
 
-  for (const reference of input.references) {
-    const formatted = formatVirtualPasteReference(reference, input.locale)
-
-    if (nextText.includes(reference.marker)) {
-      nextText = nextText.split(reference.marker).join(formatted)
-    } else {
-      appendedReferences.push(reference)
-    }
-  }
-
-  if (isEmpty(appendedReferences)) return nextText
-
-  const appendedText = appendedReferences
-    .map((reference) => formatVirtualPasteReference(reference, input.locale))
-    .join('\n')
-
-  return [nextText, appendedText].filter((part) => !isBlank(part)).join('\n\n')
+  return [text, ...appendedText].filter((part) => !isBlank(part)).join('\n\n')
 }

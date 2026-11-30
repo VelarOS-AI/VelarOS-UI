@@ -126,8 +126,7 @@ export const ChatInputQueuePanel = memo(function ChatInputQueuePanel({
     if (!isBlank(text)) return text
 
     const firstVirtualPasteReference = item.virtualPasteReferences?.[0]
-    if (firstVirtualPasteReference)
-      return `${firstVirtualPasteReference.id}: ${firstVirtualPasteReference.title}`
+    if (firstVirtualPasteReference) return firstVirtualPasteReference.title
 
     if (!isEmpty(item.files)) {
       let fileSummary = ''

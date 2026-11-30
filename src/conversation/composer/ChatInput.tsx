@@ -814,10 +814,6 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     }
   }
 
-  function insertVirtualPasteReferenceMarker(reference: ChatVirtualPasteReference): void {
-    insertTextAtCursor(reference.marker)
-  }
-
   function formatVirtualPasteMeta(reference: ChatVirtualPasteReference): string {
     return t('chat.composerVirtualPasteMeta', {
       chars: reference.charCount,
@@ -1093,15 +1089,26 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
       {beforeInput}
       <ChatInputCore
         filePreview={
-          <ComposerFilePreview
-            files={files}
-            disabled={composerDisabled}
-            imageOpenPreviewLabel={t('chat.openImagePreview')}
-            removeFileLabel={t('chat.removeFile')}
-            onPreviewImageSubsetIndex={setPreviewOpenIndex}
-            onRemoveFileAtFilesIndex={handleRemoveFile}
-            onOpenFile={onOpenFile}
-          />
+          (!isEmpty(files) || !isEmpty(virtualPasteReferences)) && (
+            <div className={styles.attachmentPreviewArea}>
+              <ComposerVirtualPastePreview
+                references={virtualPasteReferences}
+                disabled={composerDisabled}
+                removeLabel={t('chat.composerVirtualPasteRemove')}
+                formatMeta={formatVirtualPasteMeta}
+                onRemove={removeVirtualPasteReference}
+              />
+              <ComposerFilePreview
+                files={files}
+                disabled={composerDisabled}
+                imageOpenPreviewLabel={t('chat.openImagePreview')}
+                removeFileLabel={t('chat.removeFile')}
+                onPreviewImageSubsetIndex={setPreviewOpenIndex}
+                onRemoveFileAtFilesIndex={handleRemoveFile}
+                onOpenFile={onOpenFile}
+              />
+            </div>
+          )
         }
         topSlot={
           <ChatInputFunctionBar
@@ -1129,15 +1136,6 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
         }
         inputArea={
           <>
-            <ComposerVirtualPastePreview
-              references={virtualPasteReferences}
-              disabled={composerDisabled}
-              showInInputLabel={t('chat.composerVirtualPasteShowInInput')}
-              removeLabel={t('chat.composerVirtualPasteRemove')}
-              formatMeta={formatVirtualPasteMeta}
-              onInsertMarker={insertVirtualPasteReferenceMarker}
-              onRemove={removeVirtualPasteReference}
-            />
             <div
               className={cx(
                 'textareaField',

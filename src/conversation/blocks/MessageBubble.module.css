@@ -91,12 +91,26 @@
 }
 
 .userBubbleInner {
-  @apply flex min-w-0 max-w-full flex-col gap-2 px-3.5 py-2.5 text-[13px] text-foreground;
+  @apply relative min-w-0 max-w-full text-[13px] text-foreground;
+  --expandable-content-background: var(--chat-user-bubble-bg);
   background: var(--chat-user-bubble-bg);
   border: 0;
   border-radius: calc(var(--ui-radius-control) + 8px);
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.userBubbleViewport {
+  border-radius: inherit;
+}
+
+.userBubbleViewport[data-expanded='false'] {
+  max-height: 360px;
+  overflow: clip;
+}
+
+.userBubbleBody {
+  @apply flex min-w-0 max-w-full flex-col gap-2 px-3.5 py-2.5;
 }
 
 .userBrowserElementList {

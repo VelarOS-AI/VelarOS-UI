@@ -1678,6 +1678,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "recommended": "Required"
     },
     {
+      "name": "ChatTaskUsagePopover.cacheRates",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "ChatCacheRates"
+    },
+    {
       "name": "ChatTaskUsagePopover.locale",
       "description": "Auto-generated from TypeScript props.",
       "type": "string",
@@ -2935,12 +2940,6 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "recommended": "Required"
     },
     {
-      "name": "ComposerVirtualPastePreview.showInInputLabel",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "string",
-      "recommended": "Required"
-    },
-    {
       "name": "ComposerVirtualPastePreview.removeLabel",
       "description": "Auto-generated from TypeScript props.",
       "type": "string",
@@ -2950,12 +2949,6 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "name": "ComposerVirtualPastePreview.formatMeta",
       "description": "Auto-generated from TypeScript props.",
       "type": "(reference: ChatVirtualPasteReference) => string",
-      "recommended": "Required"
-    },
-    {
-      "name": "ComposerVirtualPastePreview.onInsertMarker",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "(reference: ChatVirtualPasteReference) => void",
       "recommended": "Required"
     },
     {
