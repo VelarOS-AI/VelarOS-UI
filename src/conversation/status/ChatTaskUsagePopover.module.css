@@ -72,14 +72,27 @@
   );
 }
 .meta {
+  display: grid;
+  gap: 4px;
   margin-top: 6px;
   font-size: 10px;
   color: var(--muted-foreground);
   text-align: right;
 }
 
+.totals {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.totals > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cacheMetrics {
   display: grid;
   gap: 5px;
-  margin-top: 9px;
 }
