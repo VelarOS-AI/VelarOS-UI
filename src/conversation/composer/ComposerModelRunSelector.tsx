@@ -292,7 +292,7 @@ function ComposerModelRunSelectorImpl({
       );
   }, [handleOpenChange]);
 
-  if (modelSetup) {
+  if (modelSetup)
     return (
       <Button
         variant="ghost"
@@ -307,8 +307,6 @@ function ComposerModelRunSelectorImpl({
         <GearIcon size={12} aria-hidden="true" />
       </Button>
     );
-  }
-
   return (
     <BusinessCascadingMenu
       open={open}
