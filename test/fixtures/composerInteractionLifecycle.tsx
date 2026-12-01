@@ -1,31 +1,36 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { ChatInput } from '../../src/conversation/composer/ChatInput'
+import { ChatComposer } from '../../src/conversation/composer/ChatComposer'
 import { ConversationComposerPortProvider, emptyConversationComposerPort } from '../../src/conversation/composer/conversationComposerPort'
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[] }
+const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false }
 const fileReferenceHint = 'Use @ to reference files'
 let selected: string[] = []
 let fileChanges = 0
 let sends = 0
 let directSends = 0
+let settingsOpens = 0
 
 function Harness(): React.ReactElement {
   return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key, params) => key === 'chat.runningInputShortcuts' ? `Shift+Enter · ${params?.modifier}+Enter` : key }}>
     <ConversationComposerPortProvider value={emptyConversationComposerPort}>
-      <ChatInput control={{
+      <ChatComposer control={{
+        modelSetup: scene.setup ? { onOpen: () => { settingsOpens++ } } : undefined,
+        input: {
         input: { value: scene.value, placeholder: fileReferenceHint, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: (draft) => { sends++; if (draft?.sendWithoutGuidance) directSends++ } },
         queue: { canEnqueue: scene.running },
         attachments: { files: scene.files, onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
+        thinkingVisibility: { value: scene.thinking, onChange: (thinking) => { scene.thinking = thinking; render() } },
         features: { voiceInput: false, mentionables: {
           available: [{ id: 'first', label: 'sample.ts', body: 'First file' }, { id: 'second', label: 'second-sample.ts', body: 'Second file' }],
           selectedIds: selected,
           onToggleSelected: (id, enabled) => { selected = enabled ? [...selected, id] : selected.filter((item) => item !== id); render() },
           onDelete: () => {},
         } },
+        },
       }} />
     </ConversationComposerPortProvider>
   </ConversationLocalizationProvider>
@@ -124,6 +129,25 @@ Object.assign(window, {
     await settle()
     expect(!hasOverlay() && fileChanges === 1 && scene.files[0].name === 'proof.txt', 'An admitted drop must attach once and release drag state')
     passed.push('handler removal cancels the drag and accepted nested drops still work')
+
+    document.querySelector<HTMLButtonElement>('[data-tour-id="chat-add-menu-trigger"]')!.click()
+    await settle()
+    expect(!document.body.textContent!.includes('chat.composerThinkingVisibility'), 'The add menu must not contain the thinking switch')
+    document.querySelector<HTMLButtonElement>('[data-tour-id="chat-add-menu-trigger"]')!.click()
+    const modelButton = (): HTMLButtonElement => document.querySelector('[data-tour-id="chat-model-run-controls"]')!
+    modelButton().click()
+    await settle()
+    const thinking = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tour-id="chat-model-run-menu"] button'))
+      .find((button) => button.textContent === 'chat.composerThinkingVisibility')
+    expect(!!thinking?.querySelector('[data-slot="switch"]') && !thinking.querySelector('svg'), 'The model menu must show the original switch row')
+    thinking?.click()
+    await settle()
+    expect(scene.thinking, 'The model-menu switch must update reasoning visibility')
+    await update({ setup: true })
+    modelButton().click()
+    await settle()
+    expect(settingsOpens === 1 && !document.querySelector('[data-tour-id="chat-model-run-menu"]'), 'The unconfigured model button must go straight to settings')
+    passed.push('thinking stays in the model menu and setup opens settings directly')
     root.unmount()
     return passed
   },

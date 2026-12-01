@@ -64,3 +64,13 @@ void test('运行档与推理力度都没有时，那一格空着', () => {
   assert.ok(markup.includes('title="gpt-5.5"'), markup)
   assert.ok(!markup.includes(autoLabel), markup)
 })
+
+void test('未配置时模型按钮是打开设置的直接操作', () => {
+  const markup = renderSelector({
+    thinkingDepth: { value: 'high', onChange: () => undefined },
+    modelSetup: { label: '配置模型', onOpen: () => undefined },
+  })
+
+  assert.ok(markup.includes('>配置模型<'), markup)
+  assert.doesNotMatch(markup, /aria-haspopup|gpt-5\.5/)
+})

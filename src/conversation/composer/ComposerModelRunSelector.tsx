@@ -10,6 +10,7 @@ import {
 import {
   CaretDownIcon,
   CaretRightIcon,
+  GearIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
 
@@ -30,6 +31,7 @@ import {
   ComposerMenuSwitchIndicator,
 } from "./addMenu/ComposerMenuItemChrome";
 import type {
+  ChatComposerControl,
   ChatComposerModelRunSummary,
   ChatComposerModelSelectorControl,
   ChatComposerProviderModelSelectOption,
@@ -40,6 +42,7 @@ import type {
   ChatInputPureChatControl,
   ChatInputRunProfileControl,
   ChatInputThinkingDepthControl,
+  ChatInputThinkingVisibilityControl,
 } from "./chatInputTypes";
 import {
   type ChatComposerCapabilityControl,
@@ -74,11 +77,13 @@ interface ComposerThinkingDepthOption {
 export interface ComposerModelRunSelectorProps {
   t: (key: MessageKey) => string;
   modelSelector?: ChatComposerModelSelectorControl;
+  modelSetup?: ChatComposerControl["modelSetup"];
   /** 摘要按钮文案覆盖（宿主给的如实摘要优先于包内回落，见 ChatComposerModelRunSummary）。 */
   modelRunSummary?: ChatComposerModelRunSummary;
   reasoning?: ChatComposerReasoningControl;
   runProfile?: ChatInputRunProfileControl;
   thinkingDepth?: ChatInputThinkingDepthControl;
+  thinkingVisibility?: ChatInputThinkingVisibilityControl;
   pureChat?: ChatInputPureChatControl;
   capabilityControls?: ChatComposerCapabilityControl[];
   density?: "default" | "compact";
@@ -170,10 +175,12 @@ function MenuSectionHeader({
 function ComposerModelRunSelectorImpl({
   t,
   modelSelector,
+  modelSetup,
   modelRunSummary,
   reasoning,
   runProfile,
   thinkingDepth,
+  thinkingVisibility,
   pureChat,
   capabilityControls = [],
   density = "default",
@@ -265,6 +272,7 @@ function ComposerModelRunSelectorImpl({
     (!runProfile || runProfile.disabled) &&
     (!reasoning || reasoning.disabled) &&
     (!thinkingDepth || thinkingDepth.disabled) &&
+    (!thinkingVisibility || thinkingVisibility.disabled) &&
     (!pureChat || pureChat.disabled) &&
     (isEmpty(modelMenuCapabilityControls) ||
       modelMenuCapabilityControls.every((control) => control.disabled));
@@ -283,6 +291,23 @@ function ComposerModelRunSelectorImpl({
         closeMenu,
       );
   }, [handleOpenChange]);
+
+  if (modelSetup) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={styles.composerModelRunSelectorButton}
+        data-tour-id="chat-model-run-controls"
+        onClick={modelSetup.onOpen}
+      >
+        <Text tone="strong" truncate className={styles.composerModelRunSelectorModelLabel}>
+          {modelSetup.label ?? t("chat.configureModel")}
+        </Text>
+        <GearIcon size={12} aria-hidden="true" />
+      </Button>
+    );
+  }
 
   return (
     <BusinessCascadingMenu
@@ -479,6 +504,16 @@ function ComposerModelRunSelectorImpl({
               />
             )}
 
+            {!!thinkingVisibility && (
+              <BusinessCascadingMenuItem
+                menu={menu}
+                interaction="leaf"
+                label={t("chat.composerThinkingVisibility")}
+                disabled={thinkingVisibility.disabled}
+                onClick={() => thinkingVisibility.onChange(!thinkingVisibility.value)}
+                trailing={<ComposerMenuSwitchIndicator checked={thinkingVisibility.value} />}
+              />
+            )}
           </div>
 
           {/* 子菜单同时只开一层：闭集档展开时 provider 面板必然不在（两者共用 activeSubmenuId）。 */}

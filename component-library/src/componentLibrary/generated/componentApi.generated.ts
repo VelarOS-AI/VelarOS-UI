@@ -2314,11 +2314,6 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
   ],
   ComposerAddMenuFeatures: [
     {
-      "name": "ComposerAddMenuFeatures.thinkingVisibility",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "ChatInputThinkingVisibilityControl"
-    },
-    {
       "name": "ComposerAddMenuFeatures.showFeaturesSubmenu",
       "description": "Auto-generated from TypeScript props.",
       "type": "boolean",
@@ -2646,6 +2641,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "type": "ChatComposerModelSelectorControl"
     },
     {
+      "name": "ComposerModelRunSelector.modelSetup",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "{ label?: string; onOpen: () => void; }"
+    },
+    {
       "name": "ComposerModelRunSelector.modelRunSummary",
       "description": "摘要按钮文案覆盖（宿主给的如实摘要优先于包内回落，见 ChatComposerModelRunSummary）。",
       "type": "ChatComposerModelRunSummary"
@@ -2664,6 +2664,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "name": "ComposerModelRunSelector.thinkingDepth",
       "description": "Auto-generated from TypeScript props.",
       "type": "ChatInputThinkingDepthControl"
+    },
+    {
+      "name": "ComposerModelRunSelector.thinkingVisibility",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "ChatInputThinkingVisibilityControl"
     },
     {
       "name": "ComposerModelRunSelector.pureChat",
