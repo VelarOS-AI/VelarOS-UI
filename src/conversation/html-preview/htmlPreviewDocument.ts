@@ -14,6 +14,7 @@ import {
   HTML_PREVIEW_MSG_SEND_PROMPT,
 } from './htmlPreviewConstants'
 import { HTML_PREVIEW_SVG_FIT_CSS } from './htmlPreviewDesignCss'
+import { buildWidgetStateScript } from './widgetState'
 
 const HTML_PREVIEW_ROOT_ID = 'velaros-html-preview-root'
 const HTML_PREVIEW_BRIDGE_MESSAGES = {
@@ -55,8 +56,7 @@ export function buildHtmlPreviewFrameShell(source: string): string {
 }
 
 // —— 纯净导出文档(查看源码/复制/下载共用) ——
-// meta、尺寸适配 CSS 与小部件自己的内容构成独立文档；查看源码、复制和下载共用它。
-// iframe 外壳另带消息桥与测量运行时，样式和 CSS 变量由小部件自行定义。
+// 查看源码、复制和下载共用独立文档。小部件可在页面内保有状态，导出时从初始值开始。
 
 export function buildPortableHtmlDocument(sourceHtml: string): string {
   const source = htmlArtifactDocuments.normalizeSource(sourceHtml)
@@ -71,7 +71,9 @@ export function buildPortableHtmlDocument(sourceHtml: string): string {
   viewport.setAttribute('content', 'width=device-width,initial-scale=1')
   const baseStyle = doc.createElement('style')
   baseStyle.textContent = `${svgCss}body{${resolveHtmlPreviewBodyStyle(contentKind)}}`
-  doc.head.append(charset, viewport, baseStyle)
+  const script = doc.createElement('script')
+  script.textContent = buildWidgetStateScript()
+  doc.head.append(charset, viewport, baseStyle, script)
 
   doc.body.innerHTML = source
 

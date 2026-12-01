@@ -90,6 +90,15 @@
   transition: opacity 150ms ease;
 }
 
+.widgetFrame {
+  color-scheme: light;
+}
+
+:global(html.dark) .widgetFrame,
+:global(html[data-theme='dark']) .widgetFrame {
+  color-scheme: dark;
+}
+
 .codeSource {
   box-sizing: border-box;
   width: 100%;

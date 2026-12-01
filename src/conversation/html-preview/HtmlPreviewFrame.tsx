@@ -20,6 +20,7 @@ import {
   HTML_PREVIEW_PROMPT_EVENT,
 } from './htmlPreviewConstants'
 import { buildHtmlPreviewFrameShell } from './htmlPreviewDocument'
+import { buildWidgetStateScript, receiveWidgetSnapshot, type WidgetStateBridge } from './widgetState'
 
 import styles from './HtmlPreview.module.css'
 
@@ -77,6 +78,8 @@ export interface HtmlPreviewFrameProps {
   initialHeight: number
   reloadKey: number
   title: string
+  suspended?: boolean
+  widgetState?: WidgetStateBridge
 }
 
 export function HtmlPreviewFrame({
@@ -86,6 +89,8 @@ export function HtmlPreviewFrame({
   initialHeight,
   reloadKey,
   title,
+  suspended = false,
+  widgetState,
 }: HtmlPreviewFrameProps): React.ReactElement {
   const { ref: hostRef, isIntersecting: isInViewport } = useIntersectionObserver<HTMLDivElement>({
     threshold: 0.01,
@@ -104,6 +109,7 @@ export function HtmlPreviewFrame({
   const titleLatest = useLatest(title)
   const htmlLatest = useLatest(html)
   const shellKind = html.trimStart().startsWith('<svg') ? 'svg' : 'html'
+  const widgetHtml = widgetState ? html : undefined
 
   const clearFrameFitFinalization = useMemoizedFn((): void => {
     if (isNull(frameFitFinalizeTimerRef.current)) return
@@ -143,7 +149,9 @@ export function HtmlPreviewFrame({
     iframeWindow.postMessage(
       {
         type: HTML_PREVIEW_MSG_RENDER,
-        html: htmlLatest.current,
+        html: widgetState
+          ? `<script>${buildWidgetStateScript(widgetState)}</script>${htmlLatest.current}`
+          : htmlLatest.current,
       },
       '*'
     )
@@ -221,7 +229,7 @@ export function HtmlPreviewFrame({
 
     host.replaceChildren()
 
-    if (!isInViewport) return undefined
+    if (!isInViewport || suspended) return undefined
 
     const revokeCurrentBlob = (): void => {
       if (blobUrlRef.current) {
@@ -235,7 +243,7 @@ export function HtmlPreviewFrame({
       return URL.createObjectURL(new Blob([shellHtml], { type: 'text/html' }))
     }
     const iframe = document.createElement('iframe')
-    iframe.className = styles.frame
+    iframe.className = cx('frame', widgetState ? 'widgetFrame' : false)
     iframe.title = title
     iframe.referrerPolicy = 'no-referrer'
     iframe.setAttribute('sandbox', HTML_PREVIEW_IFRAME_SANDBOX)
@@ -270,12 +278,15 @@ export function HtmlPreviewFrame({
     postRenderMessage,
     reloadKey,
     shellKind,
+    suspended,
     title,
+    widgetHtml,
+    widgetState,
   ])
 
   useEffect(() => {
-    postRenderMessage()
-  }, [html, postRenderMessage])
+    if (!widgetState) postRenderMessage()
+  }, [html, postRenderMessage, widgetState])
 
   const handleIframeMessage = useMemoizedFn((event: MessageEvent): void => {
     const iframeWindow = iframeRef.current?.contentWindow
@@ -290,8 +301,10 @@ export function HtmlPreviewFrame({
       rendered?: any
       prompt?: any
       url?: any
+      snapshot?: unknown
     }
     if (!data || !isObject(data)) return
+    if (widgetState && receiveWidgetSnapshot(data, widgetState)) return
 
     if (data.type === HTML_PREVIEW_MSG_RESIZE) {
       if (!isTrue(data.rendered)) return

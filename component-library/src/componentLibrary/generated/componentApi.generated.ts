@@ -3724,6 +3724,17 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "description": "Auto-generated from TypeScript props.",
       "type": "string",
       "recommended": "Required"
+    },
+    {
+      "name": "HtmlPreviewFrame.suspended",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "boolean",
+      "defaultValue": "false"
+    },
+    {
+      "name": "HtmlPreviewFrame.widgetState",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "WidgetStateBridge"
     }
   ],
   HtmlPreviewToolbar: [
@@ -5610,6 +5621,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "description": "Auto-generated from TypeScript props.",
       "type": "WidgetBlock",
       "recommended": "Required"
+    },
+    {
+      "name": "WidgetCard.stateScope",
+      "description": "存档范围，由宿主用会话与消息身份生成。",
+      "type": "string"
     }
   ],
   WorkspaceGitCommitControl: [

@@ -161,8 +161,11 @@ const STRUCTURED_BLOCK_RENDERERS = {
   interaction: (block) => (
     <InteractionCard block={block as Extract<ContentBlock, { type: "interaction" }>} />
   ),
-  widget: (block) => (
-    <WidgetCard block={block as Extract<ContentBlock, { type: "widget" }>} />
+  widget: (block, ctx) => (
+    <WidgetCard
+      block={block as Extract<ContentBlock, { type: "widget" }>}
+      stateScope={JSON.stringify([ctx.sessionId, ctx.messageId])}
+    />
   ),
   "media-generation": (block) => (
     <MediaGenerationGallery blocks={[block as Extract<ContentBlock, { type: "media-generation" }>]} />
