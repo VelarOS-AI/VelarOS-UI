@@ -1,7 +1,7 @@
 import { memo, type ReactElement } from 'react'
-import { ClipboardTextIcon, XIcon } from '@phosphor-icons/react'
+import { ClipboardTextIcon } from '@phosphor-icons/react'
 
-import { IconButton } from '@velaros-ai/ui/primitives/buttons/IconButton'
+import { Textarea } from '@velaros-ai/ui/primitives/forms/Textarea'
 import {
   Dialog,
   DialogContent,
@@ -12,22 +12,27 @@ import {
 } from '@velaros-ai/ui/primitives/overlays/Dialog'
 
 import type { ChatVirtualPasteReference } from './utils/chatVirtualPasteReferences'
+import { ComposerAttachmentRemoveButton } from './ComposerAttachmentRemoveButton'
 
 import styles from './ChatInput.module.css'
 
 interface ComposerVirtualPastePreviewProps {
   references: readonly ChatVirtualPasteReference[]
   disabled: boolean
+  emptyTitle: string
   removeLabel: string
   formatMeta: (reference: ChatVirtualPasteReference) => string
+  onEdit?: (id: string, text: string) => void
   onRemove: (id: string) => void
 }
 
 function ComposerVirtualPastePreviewInner({
   references,
   disabled,
+  emptyTitle,
   removeLabel,
   formatMeta,
+  onEdit,
   onRemove,
 }: ComposerVirtualPastePreviewProps): Nullable<ReactElement> {
   if (!references.length) return null
@@ -36,15 +41,16 @@ function ComposerVirtualPastePreviewInner({
     <div className={`${styles.filePreview} ${styles.fileList}`}>
       {references.map((reference) => {
         const meta = formatMeta(reference)
+        const title = reference.title || emptyTitle
         return (
           <div key={reference.id} className={styles.fileChip}>
             <Dialog>
               <DialogTrigger asChild>
-                <button type="button" className={styles.virtualPasteButton}>
+                <button type="button" className={styles.fileChipContent}>
                   <ClipboardTextIcon size={14} className={styles.fileChipIcon} aria-hidden="true" />
                   <span className={styles.fileChipMeta}>
-                    <span className={styles.fileChipName} title={reference.title}>
-                      {reference.title}
+                    <span className={styles.fileChipName} title={title}>
+                      {title}
                     </span>
                     <span className={styles.fileChipSize}>{meta}</span>
                   </span>
@@ -52,27 +58,25 @@ function ComposerVirtualPastePreviewInner({
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>{reference.title}</DialogTitle>
+                  <DialogTitle>{title}</DialogTitle>
                   <DialogDescription>{meta}</DialogDescription>
                 </DialogHeader>
-                <pre
+                <Textarea
+                  variant="bare"
                   className={styles.virtualPasteText}
-                  tabIndex={0}
-                  aria-label={reference.title}
-                >
-                  {reference.text}
-                </pre>
+                  aria-label={title}
+                  readOnly={disabled || !onEdit}
+                  spellCheck={false}
+                  value={reference.text}
+                  onChange={(event) => onEdit?.(reference.id, event.currentTarget.value)}
+                />
               </DialogContent>
             </Dialog>
-            <IconButton
+            <ComposerAttachmentRemoveButton
               label={removeLabel}
-              size="icon-sm"
               disabled={disabled}
-              className={styles.fileChipRemove}
-              onClick={() => onRemove(reference.id)}
-            >
-              <XIcon size={12} />
-            </IconButton>
+              onRemove={() => onRemove(reference.id)}
+            />
           </div>
         )
       })}

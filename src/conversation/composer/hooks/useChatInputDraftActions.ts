@@ -13,7 +13,7 @@ import type {
 } from '../chatInputTypes'
 import { clampChatComposerInput } from '../utils/chatComposerLimits'
 
-import { isBlank, isEmpty } from '#internal/runtime'
+import { isBlank } from '#internal/runtime'
 import type { TimerScope } from '#internal/timerScope'
 
 export interface ChatInputVoiceInsertBridge {
@@ -28,7 +28,7 @@ export interface UseChatInputDraftActionsParams {
   onSelectionChange?: (selection: ChatInputSelectionRange) => void
   files: File[]
   filesRef: MutableRefObject<File[]>
-  virtualPasteReferences: readonly ChatVirtualPasteReference[]
+  virtualPasteReferenceCount: number
   virtualPasteReferencesRef: MutableRefObject<readonly ChatVirtualPasteReference[]>
   /** 可独立成一条消息的附带内容数量（如已选中的行内评论），非空时允许空文本发送。 */
   auxiliaryContentCount?: number
@@ -64,7 +64,7 @@ export function useChatInputDraftActions({
   onSelectionChange,
   files,
   filesRef,
-  virtualPasteReferences,
+  virtualPasteReferenceCount,
   virtualPasteReferencesRef,
   auxiliaryContentCount = 0,
   textareaRef,
@@ -138,7 +138,7 @@ export function useChatInputDraftActions({
     if (
       isBlank(limitedValue.value.trim()) &&
       !nextFiles.length &&
-      isEmpty(nextVirtualPasteReferences)
+      !nextVirtualPasteReferences.some(({ text }) => !isBlank(text))
     )
       return
 
@@ -201,7 +201,7 @@ export function useChatInputDraftActions({
         !isSubmitting &&
         (!isBlank(value) ||
           !!files.length ||
-          !isEmpty(virtualPasteReferences) ||
+          virtualPasteReferenceCount > 0 ||
           auxiliaryContentCount > 0)
       )
         void requestSend(undefined, direct)
@@ -234,7 +234,7 @@ export function useChatInputDraftActions({
     isStreaming,
     isSubmitting,
     value,
-    virtualPasteReferenceCount: virtualPasteReferences.length,
+    virtualPasteReferenceCount,
     auxiliaryContentCount,
   })
   const sendButtonTitle = isSubmitting ? t('chat.sendingMessage') : t('chat.sendMessage')

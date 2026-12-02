@@ -5,6 +5,8 @@ import { createMathPlugin } from '@streamdown/math'
 import { mermaid } from '@streamdown/mermaid'
 import type { PluginConfig } from 'streamdown'
 
+import 'katex/dist/katex.min.css'
+
 export * from './streamdownMarkdownBase'
 
 const math = createMathPlugin({

@@ -1,6 +1,6 @@
 {
   "name": "@velaros-ai/ui",
-  "version": "1.1.22",
+  "version": "1.1.23",
   "description": "A reusable React component library with accessible primitives, application shells, and design tokens, plus the host-agnostic conversation UI (message blocks, tool renderers, stream pacing) under ./conversation and the HTML artifacts unit under ./html-artifacts (framework-neutral sandboxed iframe documents for HTML previews).",
   "license": "Apache-2.0",
   "engines": {
@@ -494,6 +494,7 @@
     "ahooks": "^3.9.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "katex": "^0.16.47",
     "prettier": "^3.9.10",
     "react-day-picker": "^9.14.0",
     "streamdown": "^2.5.0",

@@ -87,7 +87,7 @@ import { useConversationComposerPort } from './conversationComposerPort'
 import styles from './ChatInput.module.css'
 
 import type { BrowserElementSelection, ChatSuggestionItem, TurnContextDelta } from '#contracts'
-import { isEmpty, isPresent, optionalWhenLazy } from '#internal/runtime'
+import { isBlank, isEmpty, isPresent, optionalWhenLazy } from '#internal/runtime'
 
 function isOnboardingComposerSendLocked(): boolean {
   return document.documentElement.dataset.tourComposerSendLocked === 'true'
@@ -394,6 +394,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     onSelect: onSelectFollowUpSuggestion,
   } = suggestion ?? {}
   const selectedMentionCount = mentionables?.selectedIds.length ?? 0
+  const virtualPasteReferenceCount = virtualPasteReferences.filter(({ text }) => !isBlank(text)).length
   const isComposing = useRef(false)
   const valueRef = useRef(value)
   const filesRef = useRef(files)
@@ -493,7 +494,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     onSelectionChange,
     files,
     filesRef,
-    virtualPasteReferences,
+    virtualPasteReferenceCount,
     virtualPasteReferencesRef,
     auxiliaryContentCount: selectedMentionCount,
     textareaRef,
@@ -517,7 +518,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     isStreaming,
     isSubmitting,
     value,
-    virtualPasteReferenceCount: virtualPasteReferences.length,
+    virtualPasteReferenceCount,
     auxiliaryContentCount: selectedMentionCount,
   })
   const composerDisabled = interactionState.composerDisabled
@@ -779,7 +780,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     isStopPending,
     isSubmitting,
     value,
-    virtualPasteReferenceCount: virtualPasteReferences.length,
+    virtualPasteReferenceCount,
     auxiliaryContentCount: selectedMentionCount,
   })
 
@@ -811,6 +812,23 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     if (target && valueRef.current.includes(target.marker)) {
       applyTextareaValue(valueRef.current.split(target.marker).join(''), textareaRef.current)
     }
+  }
+
+  function editVirtualPasteReference(id: string, text: string): void {
+    if (composerDisabled || !onVirtualPasteReferencesChange) return
+
+    const references = virtualPasteReferencesRef.current
+    const index = references.findIndex((reference) => reference.id === id)
+    const reference = references[index]
+    if (!reference || reference.text === text) return
+
+    const nextReferences = [...references]
+    nextReferences[index] = {
+      ...createVirtualPasteReference({ id, text, createdAt: reference.createdAt }),
+      marker: reference.marker,
+    }
+    virtualPasteReferencesRef.current = nextReferences
+    onVirtualPasteReferencesChange(nextReferences)
   }
 
   function formatVirtualPasteMeta(reference: ChatVirtualPasteReference): string {
@@ -1091,14 +1109,16 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
             <div className={styles.attachmentPreviewArea}>
               <ComposerVirtualPastePreview
                 references={virtualPasteReferences}
-                disabled={composerDisabled}
+                disabled={composerDisabled || !onVirtualPasteReferencesChange}
+                emptyTitle={t('chat.composerVirtualPasteTitle')}
                 removeLabel={t('chat.composerVirtualPasteRemove')}
                 formatMeta={formatVirtualPasteMeta}
+                onEdit={editVirtualPasteReference}
                 onRemove={removeVirtualPasteReference}
               />
               <ComposerFilePreview
                 files={files}
-                disabled={composerDisabled}
+                disabled={composerDisabled || !onFilesChange}
                 imageOpenPreviewLabel={t('chat.openImagePreview')}
                 removeFileLabel={t('chat.removeFile')}
                 onPreviewImageSubsetIndex={setPreviewOpenIndex}

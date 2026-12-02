@@ -1,16 +1,15 @@
-import React from 'react'
-import { ImageIcon, XIcon } from '@phosphor-icons/react'
+import { ImageIcon } from '@phosphor-icons/react'
+import type { ReactElement } from 'react'
 
 import { Button } from '@velaros-ai/ui/primitives/buttons/Button'
-import { IconButton } from '@velaros-ai/ui/primitives/buttons/IconButton'
 
 import { useObjectUrl } from '../react-hooks/useObjectUrl'
 
+import { ComposerAttachmentRemoveButton } from './ComposerAttachmentRemoveButton'
+
 import styles from './ChatInput.module.css'
 
-// ─── ChatInputImageThumb ──────────────────────────────────────────────────────
-
-function ChatInputImageThumb({
+export function ChatInputImageThumb({
   file,
   previewLabel,
   onPreview,
@@ -24,50 +23,30 @@ function ChatInputImageThumb({
   onRemove: () => void
   disabled?: boolean
   removeLabel: string
-}): React.ReactElement {
+}): ReactElement {
   const previewUrl = useObjectUrl(file)
 
-  if (!previewUrl)
-    return (
-      <div className={styles.imageThumbPlaceholder}>
-        <ImageIcon size={16} className={styles.fileChipName} />
-        <IconButton
-          label={removeLabel}
-          size={12}
-          shape="round"
-          onClick={onRemove}
-          disabled={disabled}
-          className={styles.fileRemoveBtn}
-        >
-          <XIcon size={7} weight="bold" />
-        </IconButton>
-      </div>
-    )
-
   return (
-    <div className={styles.imageThumb}>
-      <Button
-        variant="ghost"
-        size="block"
-        hoverBackground={false}
-        className={styles.imageThumbButton}
-        onClick={onPreview}
-        aria-label={previewLabel}
-      >
-        <img src={previewUrl} alt="" className={styles.imageThumbImg} />
-      </Button>
-      <IconButton
+    <div className={previewUrl ? styles.imageThumb : styles.imageThumbPlaceholder}>
+      {previewUrl ? (
+        <Button
+          variant="ghost"
+          size="block"
+          hoverBackground={false}
+          className={styles.imageThumbButton}
+          onClick={onPreview}
+          aria-label={previewLabel}
+        >
+          <img src={previewUrl} alt="" className={styles.imageThumbImg} />
+        </Button>
+      ) : (
+        <ImageIcon size={16} className={styles.fileChipName} aria-hidden="true" />
+      )}
+      <ComposerAttachmentRemoveButton
         label={removeLabel}
-        size={12}
-        shape="round"
-        onClick={onRemove}
         disabled={disabled}
-        className={styles.fileRemoveBtn}
-      >
-        <XIcon size={7} weight="bold" />
-      </IconButton>
+        onRemove={onRemove}
+      />
     </div>
   )
 }
-
-export { ChatInputImageThumb }

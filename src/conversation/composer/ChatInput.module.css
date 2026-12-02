@@ -300,37 +300,49 @@
   height: 44px;
 }
 
-.fileRemoveBtn {
-  @apply absolute border-transparent p-0 text-primary-foreground shadow-none transition-all;
-  top: 4px;
-  right: 4px;
-  width: 12px;
-  height: 12px;
-  min-width: 12px;
-  min-height: 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 72%, transparent);
-  backdrop-filter: blur(4px);
+button.attachmentRemove {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
   z-index: 1;
+  padding: 0;
+  color: var(--muted-foreground);
+  background: var(--composer-attachment-remove-bg, transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.fileRemoveBtn:hover {
-  background: color-mix(in srgb, var(--foreground) 82%, transparent);
-  transform: none;
+:is(.fileChip, .imageThumb, .imageThumbPlaceholder):is(:hover, :has(:focus-visible))
+  > button.attachmentRemove:not(:disabled) {
+  opacity: 1;
+  pointer-events: auto;
 }
 
-/* 按钮原语把里面的图标统一撑到 16px（.velar-button svg:not([class*='size-'])），比这个圆还大，
-   X 会顶满整个圆；这里要压过它，让 X 四周留出空。 */
-button.fileRemoveBtn svg:not([class*="size-"]) {
-  width: 7px;
-  height: 7px;
+@media (hover: none) {
+  button.attachmentRemove:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+:is(.imageThumb, .imageThumbPlaceholder) {
+  --composer-attachment-remove-bg: var(--background-muted);
+}
+
+button.attachmentRemove:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 10%, var(--background-muted));
+}
+
+button.attachmentRemove svg:not([class*="size-"]) {
+  width: 10px;
+  height: 10px;
 }
 
 .fileChip {
-  @apply flex max-w-[220px] items-center gap-2;
+  @apply relative flex min-w-0;
+  max-width: min(220px, 100%);
   border-radius: var(--ui-radius-chip);
-  padding-inline: var(--ui-space-control-x-sm);
-  padding-block: 6px;
   background: transparent;
   border: 1px solid var(--border);
   transition:
@@ -338,7 +350,15 @@ button.fileRemoveBtn svg:not([class*="size-"]) {
     border-color 140ms ease;
 }
 
-.fileChip[data-openable='true'] {
+.fileChipContent {
+  @apply flex min-w-0 flex-1 items-center gap-2 bg-transparent text-left;
+  padding-inline: var(--ui-space-control-x-sm) max(var(--ui-space-control-x-sm), 20px);
+  padding-block: 6px;
+  border: 0;
+  border-radius: inherit;
+}
+
+button.fileChipContent {
   cursor: pointer;
 }
 
@@ -346,7 +366,7 @@ button.fileRemoveBtn svg:not([class*="size-"]) {
   background: var(--background-muted);
 }
 
-.fileChip:focus-visible {
+.fileChipContent:focus-visible {
   background: var(--background-muted);
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -362,23 +382,13 @@ button.fileRemoveBtn svg:not([class*="size-"]) {
 }
 
 .fileChipName {
-  @apply truncate text-foreground;
+  @apply block truncate text-foreground;
   font-size: var(--ui-font-body-sm);
 }
 
 .fileChipSize {
-  @apply text-muted-foreground;
+  @apply block text-muted-foreground;
   font-size: 10px;
-}
-
-.fileChipRemove {
-  @apply border-transparent p-1 text-muted-foreground shadow-none transition-colors;
-  border-radius: var(--ui-radius-chip);
-}
-
-.fileChipRemove:hover {
-  color: var(--foreground);
-  background: var(--background-muted);
 }
 
 .textareaWrapper {
@@ -393,23 +403,23 @@ button.fileRemoveBtn svg:not([class*="size-"]) {
   overscroll-behavior: contain;
 }
 
-.virtualPasteButton {
-  @apply flex min-w-0 flex-1 items-center gap-2 bg-transparent text-left;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-
-.virtualPasteButton .fileChipName,
-.virtualPasteButton .fileChipSize {
+.virtualPasteText[data-slot="textarea"] {
   display: block;
-}
-
-.virtualPasteText {
+  field-sizing: content;
+  min-height: 1lh;
   max-height: min(55vh, 32rem);
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.virtualPasteText:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .activePluginBar {

@@ -102,6 +102,7 @@ void test('basic public entry has no full renderer dependency even through lazy 
   for (const advanced of advancedPackages) {
     assert.equal(full.has(advanced), true, `Full entry lost ${advanced}`)
   }
+  assert.equal(full.has('katex/dist/katex.min.css'), true, 'Full renderer must include KaTeX styles')
 })
 
 function ProfileProbe(): ReactElement {

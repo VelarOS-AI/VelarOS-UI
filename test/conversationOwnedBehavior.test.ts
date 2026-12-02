@@ -131,9 +131,9 @@ void describe('Platform-owned conversation composer behavior', () => {
     )
   })
 
-  void test('keeps image attachment removal compact across Desktop and Workbench consumers', () => {
-    const source = readFileSync(
-      new URL('../src/conversation/composer/ChatInputImageThumb.tsx', import.meta.url),
+  void test('keeps attachment removal compact across Desktop and Workbench consumers', () => {
+    const removeButton = readFileSync(
+      new URL('../src/conversation/composer/ComposerAttachmentRemoveButton.tsx', import.meta.url),
       'utf8'
     )
     const styles = readFileSync(
@@ -143,9 +143,10 @@ void describe('Platform-owned conversation composer behavior', () => {
     const imageThumbButtonStyles =
       styles.match(/\.imageThumbButton\s*\{(?<body>[^}]*)\}/su)?.groups?.body ?? ''
 
-    assert.equal(source.match(/size=\{12\}/gu)?.length, 2)
-    assert.equal(source.match(/shape="round"/gu)?.length, 2)
-    assert.doesNotMatch(source, /size="icon-sm"/u)
+    assert.match(removeButton, /size=\{18\}/u)
+    assert.match(removeButton, /shape="round"/u)
+    assert.match(styles, /button\.attachmentRemove\s*\{[^}]*position: absolute;[^}]*opacity: 0;/u)
+    assert.match(styles, /:is\(:hover, :has\(:focus-visible\)\)\s*> button\.attachmentRemove:not\(:disabled\)/u)
     assert.match(
       styles,
       /\.imageThumbButton\s*\{[^}]*width: fit-content;[^}]*min-width: 44px;[^}]*max-width: 160px;[^}]*height: 44px;/su

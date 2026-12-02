@@ -2945,6 +2945,12 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "recommended": "Required"
     },
     {
+      "name": "ComposerVirtualPastePreview.emptyTitle",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "string",
+      "recommended": "Required"
+    },
+    {
       "name": "ComposerVirtualPastePreview.removeLabel",
       "description": "Auto-generated from TypeScript props.",
       "type": "string",
@@ -2955,6 +2961,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "description": "Auto-generated from TypeScript props.",
       "type": "(reference: ChatVirtualPasteReference) => string",
       "recommended": "Required"
+    },
+    {
+      "name": "ComposerVirtualPastePreview.onEdit",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "((id: string, text: string) => void)"
     },
     {
       "name": "ComposerVirtualPastePreview.onRemove",
