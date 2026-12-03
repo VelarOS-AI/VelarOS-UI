@@ -73,13 +73,12 @@ export function resolveScriptExecutionTitle(
   const title = trimmedStringOrEmpty(block.title)
   const control = /^(?:velaros:)?executions\s*[·.]\s*(wait|stop)$/u.exec(title)
   if (control && controlLabels) return control[1] === 'wait' ? controlLabels.wait : controlLabels.stop
-  if (title) return title
-
   const [firstCall] = block.calls
-  if (firstCall?.module === 'velaros:executions' && controlLabels) {
+  if ((!title || title === 'node · execute') && firstCall?.module === 'velaros:executions' && controlLabels) {
     if (firstCall.operation === 'wait') return controlLabels.wait
     if (firstCall.operation === 'stop') return controlLabels.stop
   }
+  if (title) return title
   return firstCall ? formatScriptCallLabel(firstCall) : null
 }
 

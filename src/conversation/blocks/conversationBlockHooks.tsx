@@ -1,4 +1,5 @@
-import { createContext, type ReactElement, type ReactNode, useContext } from 'react'
+import { type ComponentType, createContext, type ReactElement, type ReactNode, useContext } from 'react'
+import type { Element, Root } from 'hast'
 
 import type { MessageActionView } from '../projection'
 
@@ -31,6 +32,11 @@ export interface ConversationBlockHooks {
   useMessageActionView: (options: ConversationMessageActionOptions) => MessageActionView
   useAutoTranslateThinkingEnabled: () => boolean
   useScriptLiveOutput: (blockId: string) => Nullable<string>
+  /** 宿主可转换已清理的 Markdown 节点，并为生成的节点提供组件。 */
+  messageMarkdown?: {
+    rehypePlugin: () => (tree: Root) => void
+    components: Readonly<Record<string, ComponentType<Record<string, unknown> & { node?: Element }>>>
+  }
 }
 
 const emptyMessageActionView: MessageActionView = Object.freeze({
@@ -72,4 +78,9 @@ export function useConversationBlockHooks(): ConversationBlockHooks {
     )
   }
   return value
+}
+
+/** 宿主扩展可选，独立 Markdown 渲染照常使用默认组件。 */
+export function useConversationMarkdownExtension(): ConversationBlockHooks['messageMarkdown'] {
+  return useContext(ConversationBlockHooksContext)?.messageMarkdown
 }

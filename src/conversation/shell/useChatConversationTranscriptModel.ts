@@ -120,7 +120,7 @@ interface UseChatConversationTranscriptModelOptions {
 
 export interface UseChatConversationTranscriptModelReturn {
   messageRunMarkerMap: Map<string, ConversationMessageRunMarker>
-  latestAssistantMessageId: Nullable<string>
+  latestAssistantMessage: Nullable<ChatMessage>
   hasTurnInputAfterLatestAssistant: boolean
   latestCompletedAssistantMessageId: Nullable<string>
   /** 每次执行的约价，键是承载运行标记的助手消息 id（见 {@link buildRunCostEstimates}）。 */
@@ -223,7 +223,7 @@ export function useChatConversationTranscriptModel({
 
   return {
     messageRunMarkerMap,
-    latestAssistantMessageId: toNullable(latestAssistantMessage?.id),
+    latestAssistantMessage,
     hasTurnInputAfterLatestAssistant,
     latestCompletedAssistantMessageId,
     runCostEstimateByMessageId,

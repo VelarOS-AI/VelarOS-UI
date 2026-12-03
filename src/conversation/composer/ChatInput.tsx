@@ -96,6 +96,7 @@ function isOnboardingComposerSendLocked(): boolean {
 export interface ChatInputFieldControl {
   value: string
   selection?: LooseOptional<ChatInputSelectionRange>
+  /** Accessible name for the input. */
   placeholder?: string
   suggestion?: ChatInputSuggestionControl
   disabled?: boolean
@@ -382,12 +383,6 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
   const directSendKey = canEnqueue && !answering && !disabled && !hideSubmit
     ? (isMac ? 'Cmd' : 'Ctrl')
     : undefined
-  const runningInputShortcuts = directSendKey
-    ? t('chat.runningInputShortcuts', { modifier: directSendKey })
-    : undefined
-  const inputPlaceholder = runningInputShortcuts && mentionables && control.input.placeholder
-    ? `${placeholder} · ${runningInputShortcuts}`
-    : runningInputShortcuts ?? placeholder
   const {
     options: followUpSuggestions = EmptyFollowUpSuggestions,
     selectedId: selectedFollowUpSuggestionId,
@@ -403,7 +398,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
   const onValueChangeLatest = useLatest(onValueChange)
   const timers = useTimerScope('ChatInput')
   const isCompact = density === 'compact'
-  const textareaRef = useAutoResize(value, { maxHeight: optionalWhenLazy(isCompact, () => 104) })
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   useAutoFocus(textareaRef)
   const composerRootRef = useRef<HTMLDivElement>(null)
   const [dragDepth, setDragDepth] = useState(0)
@@ -510,6 +505,8 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     t,
     timers,
   })
+  const displayedValue = isSubmitting ? '' : value
+  useAutoResize(textareaRef, displayedValue, { maxHeight: optionalWhenLazy(isCompact, () => 104) })
   const interactionState = resolveChatInputInteractionState({
     canSendDuringRun: canEnqueue || answering,
     disabled,
@@ -546,7 +543,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
    * （折空白、小写化），`add` 命中 `Add tests` 时两段宽度并不相等，那种情况就只留提示条不画幽灵。
    */
   const inlineGhostRemainder =
-    inlineSuggestionVisible && activeInlineSuggestion?.prompt.startsWith(value)
+    inlineSuggestionVisible && value && activeInlineSuggestion?.prompt.startsWith(value)
       ? activeInlineSuggestion.prompt.slice(value.length)
       : ''
   /**
@@ -1163,7 +1160,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
               <Textarea
                 ref={textareaRef}
                 variant="bare"
-                value={value}
+                value={displayedValue}
                 maxLength={ChatComposerInputMaxChars}
                 onChange={(event) => {
                   applyTextareaValue(event.target.value, event.currentTarget)
@@ -1245,8 +1242,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
                 onCompositionEnd={() => {
                   isComposing.current = false
                 }}
-                // 幽灵文本已经占着这一格；再画一层占位符就是两段字叠在一起。
-                placeholder={inlineGhostRemainder && isEmpty(value) ? '' : inputPlaceholder}
+                aria-label={placeholder}
                 disabled={composerDisabled}
                 rows={isCompact ? 1 : 2}
                 className={cx('textarea', !!inlineSuggestionHint && 'textareaWithCompletion')}

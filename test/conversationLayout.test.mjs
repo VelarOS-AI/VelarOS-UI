@@ -119,6 +119,10 @@ test(
       )
       assert.equal(failed.processedCount, 0)
       assert.match(failed.statuses[0].text, /Gateway upstream connection interrupted/)
+      const { failedWithMessage } = report.resumedRun
+      assert.deepEqual(failedWithMessage.statuses, [])
+      assert.match(failedWithMessage.failureMessage, /Gateway upstream connection interrupted/)
+      assert.equal(failedWithMessage.hasFailureMessageMarker, true)
       for (const phase of [completed, expanded]) {
         assert.equal(phase.processedCount, 1)
         assert.equal(phase.hasFinalAnswer, true)

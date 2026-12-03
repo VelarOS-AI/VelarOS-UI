@@ -45,7 +45,7 @@ import { useDisclosurePresence } from '../react-hooks/useDisclosurePresence'
 import { useTimerScope } from '../react-hooks/useTimerScope'
 import { getThinkingStageLabel } from '../status/thinkingStageLabel'
 
-import { useConversationBlockHooks } from './conversationBlockHooks'
+import { useConversationBlockHooks, useConversationMarkdownExtension } from './conversationBlockHooks'
 import type { SettledRunMarker } from './messageBubbleRenderModel'
 import { MessageStatusMarker } from './MessageStatusMarker'
 import {
@@ -470,6 +470,23 @@ function MessageStreamdownInner({
 }): ReactElement {
   const profile = useConversationMarkdownProfile()
   const plugins = profile.kind === 'basic' ? profile.plugins : use(profile.loadPlugins())
+  const extension = useConversationMarkdownExtension()
+  // 宿主先收到已清理的链接目标，再由安全收口处理相对链接。
+  const rehypePlugins = useMemo(
+    () =>
+      extension
+        ? [
+            ...STREAMDOWN_MARKDOWN_REHYPE_PLUGINS.slice(0, -1),
+            extension.rehypePlugin,
+            ...STREAMDOWN_MARKDOWN_REHYPE_PLUGINS.slice(-1),
+          ]
+        : STREAMDOWN_MARKDOWN_REHYPE_PLUGINS,
+    [extension]
+  )
+  const markdownComponents = useMemo(
+    () => (extension ? { ...components, ...extension.components } : components),
+    [components, extension]
+  )
   return (
     <MessageMarkdownRuntimeProvider runtime={runtime}>
       <StreamingTextAnimationKeyContext.Provider value={toNullable(animationKey)}>
@@ -481,11 +498,11 @@ function MessageStreamdownInner({
           BlockComponent={animationKey ? PersistentStreamingTextBlock : undefined}
           plugins={plugins}
           linkSafety={STREAMDOWN_MARKDOWN_LINK_SAFETY}
-          rehypePlugins={STREAMDOWN_MARKDOWN_REHYPE_PLUGINS}
+          rehypePlugins={rehypePlugins}
           urlTransform={transformMessageMarkdownUrl}
           controls={STREAMDOWN_MARKDOWN_CONTROLS}
           className={MESSAGE_STREAMDOWN_CLASS_NAME}
-          components={components}
+          components={markdownComponents}
         >
           {text}
         </Streamdown>

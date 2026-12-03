@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { type RefObject, useLayoutEffect } from 'react'
 
 const MAX_HEIGHT = 150
 
@@ -7,13 +7,13 @@ interface AutoResizeOptions {
 }
 
 export function useAutoResize(
+  ref: RefObject<Nullable<HTMLTextAreaElement>>,
   value: string,
   options: AutoResizeOptions = {}
-): React.RefObject<Nullable<HTMLTextAreaElement>> {
-  const ref = useRef<HTMLTextAreaElement>(null)
+): void {
   const maxHeight = options.maxHeight ?? MAX_HEIGHT
 
-  const resize = useCallback(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
 
@@ -25,10 +25,4 @@ export function useAutoResize(
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
   }, [maxHeight, ref, value])
-
-  useLayoutEffect(() => {
-    resize()
-  }, [resize])
-
-  return ref
 }

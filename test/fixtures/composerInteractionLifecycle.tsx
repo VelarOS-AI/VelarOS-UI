@@ -6,21 +6,31 @@ import { ConversationComposerPortProvider, emptyConversationComposerPort } from 
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false }
+const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false, showSuggestion: false }
 const fileReferenceHint = 'Use @ to reference files'
+const followUpPrompt = 'Review the existing sample'
 let selected: string[] = []
 let fileChanges = 0
 let sends = 0
 let directSends = 0
 let settingsOpens = 0
+let pendingSend: Promise<void> | undefined
+let submittedValue: string | undefined
 
 function Harness(): React.ReactElement {
-  return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key, params) => key === 'chat.runningInputShortcuts' ? `Shift+Enter · ${params?.modifier}+Enter` : key }}>
+  return <ConversationLocalizationProvider value={{ locale: 'en-US', setLocale: async () => {}, t: (key) => key }}>
     <ConversationComposerPortProvider value={emptyConversationComposerPort}>
       <ChatComposer control={{
         modelSetup: scene.setup ? { onOpen: () => { settingsOpens++ } } : undefined,
         input: {
-        input: { value: scene.value, placeholder: fileReferenceHint, disabled: scene.disabled, onValueChange: (value) => { scene.value = value; render() }, onSend: (draft) => { sends++; if (draft?.sendWithoutGuidance) directSends++ } },
+        input: {
+          value: scene.value,
+          placeholder: fileReferenceHint,
+          disabled: scene.disabled,
+          suggestion: scene.showSuggestion ? { options: [{ id: 'follow-up', title: 'Review', prompt: followUpPrompt, reason: '', confidence: 1 }] } : undefined,
+          onValueChange: (value) => { scene.value = value; render() },
+          onSend: (draft) => { sends++; submittedValue = draft?.value; if (draft?.sendWithoutGuidance) directSends++; return pendingSend },
+        },
         queue: { canEnqueue: scene.running },
         attachments: { files: scene.files, onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
         thinkingVisibility: { value: scene.thinking, onChange: (thinking) => { scene.thinking = thinking; render() } },
@@ -68,7 +78,7 @@ Object.assign(window, {
     keydown('Enter')
     await settle()
     expect(selected.join() === 'first' && scene.value === '' && sends === 0, 'Normal Enter must select the original highlighted mention')
-    expect(textarea().placeholder === fileReferenceHint, 'An idle composer must show the file reference hint')
+    expect(textarea().placeholder === '', 'An idle composer must leave the empty field visually blank')
     await update({ value: '@sample' })
     keydown('ArrowDown')
     await settle()
@@ -77,10 +87,10 @@ Object.assign(window, {
     expect(selected.join() === 'first,second', 'Normal arrow navigation and Enter must still select a mention')
     passed.push('mention modifiers preserve editing and ordinary navigation still selects')
 
-    for (const [platform, modifier, keyLabel] of [['Win32', 'ctrlKey', 'Ctrl'], ['MacIntel', 'metaKey', 'Cmd']] as const) {
+    for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey']] as const) {
       Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
       await update({ running: true, value: '' })
-      expect(textarea().placeholder === `${fileReferenceHint} · Shift+Enter · ${keyLabel}+Enter`, `${platform} must show both file references and shortcuts`)
+      expect(textarea().placeholder === '', `${platform} must leave the empty field visually blank during a run`)
       await update({ running: true, value: '@sample' })
       const previousSends = directSends
       expect(!keydown('Enter', { shiftKey: true }).defaultPrevented, 'A running composer must allow a native newline')
@@ -91,7 +101,28 @@ Object.assign(window, {
     }
     Reflect.deleteProperty(navigator, 'platform')
     await update({ running: false })
-    passed.push('Windows and Mac expose independent sending during a run')
+    passed.push('Windows and Mac support independent sending during a run')
+
+    await update({ value: 'draft to submit' })
+    let settleSend!: () => void
+    pendingSend = new Promise((resolve) => { settleSend = resolve })
+    document.querySelector<HTMLButtonElement>('button[aria-label="chat.sendMessage"]')!.click()
+    await settle()
+    expect(submittedValue === 'draft to submit' && textarea().value === '' && textarea().placeholder === '', 'Clicking send must clear the field while delivery is pending')
+    settleSend()
+    await settle()
+    expect(textarea().value === 'draft to submit', 'If the host retains the draft after failed delivery, it must be visible again')
+    pendingSend = new Promise((resolve) => { settleSend = resolve })
+    keydown('Enter')
+    await settle()
+    expect(textarea().value === '', 'Keyboard sending must also clear the field while delivery is pending')
+    await update({ value: '', showSuggestion: true })
+    settleSend()
+    pendingSend = undefined
+    await settle()
+    expect(textarea().value === '' && textarea().placeholder === '' && !inputRoot().textContent!.includes(followUpPrompt), 'After delivery, the field must stay empty even with a follow-up suggestion')
+    await update({ showSuggestion: false })
+    passed.push('sending clears text immediately and retained drafts reappear after failed delivery')
 
     const transfer = new DataTransfer()
     transfer.items.add(new File(['attachment'], 'proof.txt', { type: 'text/plain' }))

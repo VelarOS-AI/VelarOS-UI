@@ -262,7 +262,32 @@ export function ChatConversationPane({
 
   const canRewindToMessage = interactionState === 'idle'
   const presentationRuntime = runtime
-  const inlineNotice = shouldHideInlineNoticeForAwaitingInteraction
+  const {
+    messageRunMarkerMap,
+    latestAssistantMessage,
+    hasTurnInputAfterLatestAssistant,
+    runCostEstimateByMessageId,
+    assistantQuestionMap,
+    goalCompletionSummaryByMessageId,
+    visibleMessages,
+  } = useChatConversationTranscriptModel({
+    messages,
+    queuedMessages,
+    messageRunMarkers,
+    runtime,
+    billingModel,
+    pricingCatalog,
+  })
+  const latestAssistantMessageId = toNullable(latestAssistantMessage?.id)
+  const failureDetail = runtime.status === 'failed' ? runtime.lastError?.trim() : null
+  const hasTranscriptFailure =
+    !!failureDetail &&
+    !hasTurnInputAfterLatestAssistant &&
+    latestAssistantMessage?.blocks.some(
+      (block) =>
+        block.type === 'text' && block.tone === 'error' && block.text.trim() === failureDetail
+    )
+  const inlineNotice = shouldHideInlineNoticeForAwaitingInteraction || hasTranscriptFailure
     ? null
     : getChatInlineNoticeMeta(
         presentationRuntime,
@@ -282,22 +307,6 @@ export function ChatConversationPane({
         }
       : { runtime: presentationRuntime }
   }, [inlineNotice?.tone, presentationRuntime, visibleRuntimeSummary])
-  const {
-    messageRunMarkerMap,
-    latestAssistantMessageId,
-    hasTurnInputAfterLatestAssistant,
-    runCostEstimateByMessageId,
-    assistantQuestionMap,
-    goalCompletionSummaryByMessageId,
-    visibleMessages,
-  } = useChatConversationTranscriptModel({
-    messages,
-    queuedMessages,
-    messageRunMarkers,
-    runtime,
-    billingModel,
-    pricingCatalog,
-  })
   const isTranscriptRunActive = isRunActive
   const activeAssistantMessageId = resolveActiveTranscriptAssistantMessageId({
     isRunActive: isTranscriptRunActive,

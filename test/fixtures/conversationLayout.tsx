@@ -82,6 +82,7 @@ const rewindPlan: ConversationRewindPlan = {
   toolCallCount: 0,
   files: { kind: 'out-of-scope' },
 }
+const ResumedRunError = 'Gateway upstream connection interrupted'
 
 Object.defineProperty(navigator, 'clipboard', {
   configurable: true,
@@ -131,7 +132,8 @@ function Pane({
 function renderResumedRun(
   phase: 'starting' | 'reconnecting' | 'executing' | 'failed' | 'completed',
   maxAttempts: Nullable<number> = null,
-  followupGuidance = false
+  followupGuidance = false,
+  withFailureMessage = false
 ): void {
   const isStreaming = phase !== 'completed' && phase !== 'failed'
   const hasOutput = phase === 'executing' || phase === 'completed'
@@ -167,7 +169,7 @@ function renderResumedRun(
       teamPhase: followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
       connectionRetryAttempt: phase === 'reconnecting' ? 1 : null,
       connectionRetryMaxAttempts: maxAttempts,
-      lastError: phase === 'failed' ? 'Gateway upstream connection interrupted' : null,
+      lastError: phase === 'failed' ? ResumedRunError : null,
     },
   }
   if (hasOutput)
@@ -200,6 +202,20 @@ function renderResumedRun(
       detail: null,
       timestamp: 5,
     })
+  if (phase === 'failed' && withFailureMessage) {
+    view.messages.push({
+      id: 'resumed-failure',
+      role: 'assistant',
+      blocks: [{ type: 'text', text: ResumedRunError, tone: 'error' }],
+      timestamp: 7,
+    })
+    view.messageRunMarkers.push({
+      ...interruptedMarker,
+      messageId: 'resumed-failure',
+      detail: ResumedRunError,
+      timestamp: 7,
+    })
+  }
   flushSync(() =>
     root.render(
       <ConversationLocalizationProvider value={i18n}>
@@ -366,6 +382,7 @@ Object.assign(window, {
     },
     measureResumedRun() {
       const pane = element('#pane-default')
+      const failureMessage = pane.querySelector('[data-message-id="resumed-failure"]')
       const statuses = [
         ...pane.querySelectorAll<HTMLElement>('[data-chat-inline-notice][title]'),
       ]
@@ -378,6 +395,8 @@ Object.assign(window, {
         ].filter((entry) => /^(?:Processed\b|chat\.processedActivity)/u.test(entry.textContent ?? '')).length,
         hasInterruptedMessage: !!pane.querySelector('[data-message-id="interrupted"]'),
         hasFailedMarker: !!pane.querySelector('[aria-label="status.failed"]'),
+        failureMessage: failureMessage?.textContent,
+        hasFailureMessageMarker: !!failureMessage?.querySelector('[aria-label="status.failed"]'),
         hasFinalAnswer: pane.textContent?.includes('Final answer'),
       }
     },

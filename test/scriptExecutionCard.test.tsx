@@ -159,6 +159,7 @@ void test('blobs have a distinct source-text card and retain literal contents', 
 void test('execution control titles explain wait and stop while preserving authored titles', () => {
   const labels = { wait: '等待程序完成', stop: '停止指定程序' }
   assert.equal(resolveScriptExecutionTitle(script({ title: 'executions · wait' }), labels), labels.wait)
+  assert.equal(resolveScriptExecutionTitle(script({ title: 'node · execute', calls: [call({ module: 'velaros:executions', operation: 'wait' })] }), labels), labels.wait)
   assert.equal(resolveScriptExecutionTitle(script({ title: '', calls: [call({ module: 'velaros:executions', operation: 'stop' })] }), labels), labels.stop)
   assert.equal(resolveScriptExecutionTitle(script({ title: '等待构建完成' }), labels), '等待构建完成')
 })
