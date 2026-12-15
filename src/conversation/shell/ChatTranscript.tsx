@@ -17,7 +17,7 @@ import { isRunEndMarkerStatus, isRunPausedMarkerStatus } from './chatTranscriptD
 import { useStableHostCallback } from './useStableHostCallback'
 
 import type { ChatMessage, ConversationStepBlock, ProjectRootEntry } from '#contracts'
-import { isEmpty, toNullable } from '#internal/runtime'
+import { isEmpty, isPresent, toNullable } from '#internal/runtime'
 
 function markFirstChatTranscriptCommit(): void {
   const performance = globalThis.performance
@@ -168,7 +168,7 @@ function ChatTranscriptInner({
       if (
         (current?.status === 'aborted' || current?.status === 'failed') &&
         (prior?.status === 'aborted' || prior?.status === 'failed') &&
-        (current.startedAt == null || prior.startedAt == null || current.startedAt === prior.startedAt)
+        (!isPresent(current.startedAt) || !isPresent(prior.startedAt) || current.startedAt === prior.startedAt)
       ) hidden.add(previous.id)
     }
     return hidden

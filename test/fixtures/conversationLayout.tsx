@@ -400,8 +400,11 @@ Object.assign(window, {
         hasFinalAnswer: pane.textContent?.includes('Final answer'),
       }
     },
-    expandProcessedRun() {
-      element('[data-slot="tool-activity-disclosure"] > button').click()
+    async expandProcessedRun() {
+      // 完成后组件先绘制，再于第二帧自动收起。等状态落定后再模拟用户展开。
+      for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+      const button = element('#pane-default [data-slot="tool-activity-disclosure"] > button')
+      if (button.getAttribute('aria-expanded') === 'false') button.click()
     },
     frame: () =>
       new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
