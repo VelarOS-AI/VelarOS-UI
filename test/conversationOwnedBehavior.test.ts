@@ -183,7 +183,7 @@ void describe('Platform-owned conversation composer behavior', () => {
     assert.match(tableHeaderStyles, /word-break: normal;/u)
   })
 
-  void test('keeps conversation tables at a 400px clipped preview until fully expanded', () => {
+  void test('keeps conversation tables at a 560px clipped preview until fully expanded', () => {
     const styles = readFileSync(
       new URL('../src/conversation/blocks/MessageBubble.module.css', import.meta.url),
       'utf8'
@@ -197,7 +197,7 @@ void describe('Platform-owned conversation composer behavior', () => {
         /\[data-streamdown='table-wrapper'\]\[data-collapsed='false'\][\s\S]*?> \[data-conversation-table-viewport\] \{(?<body>[\s\S]*?)\n {2}\}/u
       )?.groups?.body ?? ''
 
-    assert.match(collapsedTableViewportStyles, /max-height: 400px !important;/u)
+    assert.match(collapsedTableViewportStyles, /max-height: 560px !important;/u)
     // 折叠态是裁切预览：不做内嵌纵向滚动、不截断滚动链，鼠标经过时页面照常滚动。
     assert.match(collapsedTableViewportStyles, /overflow-y: hidden !important;/u)
     assert.doesNotMatch(collapsedTableViewportStyles, /overscroll-behavior/u)
@@ -206,7 +206,7 @@ void describe('Platform-owned conversation composer behavior', () => {
     assert.doesNotMatch(styles, /table-wrapper'\] > :global\(div:not\(\.flex\)\)/u)
   })
 
-  void test('keeps code at a 400px clipped preview and expands the whole block in one click', () => {
+  void test('keeps code at a 560px clipped preview and expands the whole block in one click', () => {
     const styles = readFileSync(
       new URL('../src/conversation/blocks/MessageBubble.module.css', import.meta.url),
       'utf8'
@@ -234,13 +234,17 @@ void describe('Platform-owned conversation composer behavior', () => {
         ?.body ?? ''
 
     assert.match(codeBodyStyles, /overflow-x: auto;/u)
-    assert.match(collapsedCodeStyles, /max-height: 400px !important;/u)
+    assert.match(collapsedCodeStyles, /max-height: 560px !important;/u)
     assert.match(collapsedCodeStyles, /overflow-y: hidden !important;/u)
     assert.doesNotMatch(collapsedCodeStyles, /overscroll-behavior/u)
     assert.match(
       styles,
       /\.expandableCodeBlock\[data-collapsed='false'\] \[data-streamdown='code-block-body'\] \{\s*max-height: none !important;\s*overflow-y: hidden !important;/u
     )
+    assert.match(source, /ConversationExpandableViewportHeightPx = 560/u)
+    assert.ok(source.includes('[data-streamdown="mermaid-block"] > :last-child'))
+    assert.ok(styles.includes("[data-collapsed='true'] [data-streamdown='mermaid-block'] > :last-child"))
+    assert.ok(styles.includes("[data-collapsed='false'] [data-streamdown='mermaid-block'] > :last-child"))
     assert.match(source, /table: MarkdownTableWithExpandableViewport/u)
     assert.equal(source.match(/const collapsed = hasOverflow && !expanded/gu)?.length, 2)
     assert.equal(source.match(/<ExpandableContentControls/gu)?.length, 2)

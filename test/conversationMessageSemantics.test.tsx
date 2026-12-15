@@ -742,6 +742,22 @@ function renderSettledTranscript(
   )
 }
 
+void test('同轮追加断流提示时只在提示末尾显示一次中断标记', () => {
+  const answer = { ...message('answer', 'assistant'), runId: 'a' }
+  const feedback: ChatMessage = {
+    ...message('closed', 'assistant'), runId: 'a',
+    blocks: [{ type: 'text', tone: 'error', text: '消息流已关闭。' }],
+  }
+  for (const status of ['aborted', 'failed'] as const) {
+    const markup = renderSettledTranscript([answer, feedback], 'closed', status, { answer: 'aborted' })
+    assert.equal(markup.match(/aria-label="status\.(aborted|failed)/gu)?.length, 1)
+    assert.match(markup, /消息流已关闭。[^<]*<span[^>]*aria-label="status\.(aborted|failed)[^]*?<\/p>/u)
+    assert.ok(markup.includes('answer'))
+  }
+  const separate = renderSettledTranscript([answer, { ...feedback, runId: 'b' }], 'closed', 'aborted', { answer: 'aborted' })
+  assert.equal(separate.match(/aria-label="status\.aborted/gu)?.length, 2)
+})
+
 void test('同一轮中断后续跑完成，只在最终答复上方显示一个已处理', () => {
   const entries: ChatMessage[] = [
     message('task', 'user', 'turn-input'),

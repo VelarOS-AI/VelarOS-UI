@@ -13,7 +13,13 @@ app.whenReady().then(async () => {
     const report = await window.webContents.executeJavaScript(`(async () => {
       for (let i = 0; i < 100 && !document.querySelector('p [data-active-tail-marker="true"] svg'); i++) await new Promise(r => setTimeout(r, 30));
       const slot = document.querySelector('p [data-active-tail-marker="true"]');
-      const inline = !!slot?.querySelector('svg') && slot.parentElement.textContent.includes('最后一行');
+      const markers = document.querySelectorAll('[data-chat-transcript] [data-active-tail-marker="true"] svg');
+      if (markers.length !== 1 || !slot?.closest('[data-chat-message="feedback"]')) throw Error('expected one interruption marker on feedback');
+      const range = document.createRange();
+      range.selectNodeContents(slot.parentElement.firstChild);
+      const text = Array.from(range.getClientRects()).at(-1);
+      const icon = markers[0].getBoundingClientRect();
+      const inline = slot.parentElement.textContent.includes('最后一行') && icon.left >= text.right - 1 && icon.top < text.bottom && icon.bottom > text.top;
       const button = document.querySelector('[data-slot="script-execution"] > button');
       if (button.getAttribute('aria-expanded') !== 'false') throw Error('blobs must start collapsed');
       button.click();

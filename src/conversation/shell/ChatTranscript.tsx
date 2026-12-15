@@ -148,6 +148,31 @@ function ChatTranscriptInner({
   const onRewindToMessage = useStableHostCallback(onRewindToMessageProp)
   const onTranslateThinkingBlock = useStableHostCallback(onTranslateThinkingBlockProp)
   const getRewindPlan = useStableHostCallback(getRewindPlanProp)
+  // 断流反馈会单独插入助手消息。旧记录可能在正文和反馈上都带了同一次中断标记。
+  // 只改变显示归属，不改写历史，也不跨用户输入、运行或通信边界合并。
+  const supersededInterruptions = useMemo(() => {
+    const hidden = new Set<string>()
+    if (!getRunMarker) return hidden
+    for (let index = 1; index < messages.length; index++) {
+      const feedback = messages[index]!
+      const previous = messages[index - 1]!
+      if (
+        feedback.role !== 'assistant' || previous.role !== 'assistant' ||
+        feedback.peerOrigin || previous.peerOrigin ||
+        feedback.runId !== previous.runId || feedback.turnId !== previous.turnId ||
+        feedback.blocks.length !== 1 || feedback.blocks[0]?.type !== 'text' ||
+        feedback.blocks[0].tone !== 'error'
+      ) continue
+      const current = getRunMarker(feedback)
+      const prior = getRunMarker(previous)
+      if (
+        (current?.status === 'aborted' || current?.status === 'failed') &&
+        (prior?.status === 'aborted' || prior?.status === 'failed') &&
+        (current.startedAt == null || prior.startedAt == null || current.startedAt === prior.startedAt)
+      ) hidden.add(previous.id)
+    }
+    return hidden
+  }, [messages, getRunMarker])
   const messagePresentations = useMemo(
     () =>
       buildChatTranscriptMessagePresentations(messages, {
@@ -294,7 +319,11 @@ function ChatTranscriptInner({
           }
           // 收进活动里的片段不单独画页脚、改动卡与产物，由承载整轮的那条画
           runInProgress={forceActivityFlat || !!options.presentation?.runInProgress}
-          runMarker={forceActivityFlat ? toNullable(getRunMarker?.(message)) : groupedRunMarker}
+          runMarker={
+            supersededInterruptions.has(message.id)
+              ? null
+              : forceActivityFlat ? toNullable(getRunMarker?.(message)) : groupedRunMarker
+          }
           implicitlyCompletedRun={
             !forceActivityFlat && !!options.presentation?.implicitlyCompletedRun
           }

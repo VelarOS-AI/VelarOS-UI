@@ -8,7 +8,7 @@ import { type ChatCacheRates, resolveTaskUsageCache } from './taskUsagePresentat
 
 import styles from './ChatTaskUsagePopover.module.css'
 
-/** 宿主提供去重后的计量；缺失计数单独报告，不能画成零命中。 */
+/** 宿主提供去重后的计量；缺失缓存读数不能画成零命中。 */
 export interface ChatTaskUsageTotals {
   requests: number
   inputTokens: number
@@ -83,13 +83,12 @@ export function ChatTaskUsagePopover({
               </div>
             </div>
           ) : (
-            <div className={styles.metrics}>
-              <div
-                title={`${exact.format(total.cacheKnownReadTokens)} / ${exact.format(total.cacheKnownInputTokens)}`}
-              >
-                <span>{cache.partial ? labels.cacheKnown : labels.cache}</span>
-                <strong>{percentLabel(cache.percent)}</strong>
-              </div>
+            <div
+              className={styles.sessionRate}
+              title={`${exact.format(total.cacheKnownReadTokens)} / ${exact.format(total.cacheKnownInputTokens)}`}
+            >
+              <span>{labels.cache}</span>
+              <strong>{percentLabel(cache.percent)}</strong>
             </div>
           )}
           <div className={styles.cacheTrack} data-unknown={isNull(trackPercent)} aria-hidden="true">
@@ -107,11 +106,6 @@ export function ChatTaskUsagePopover({
                 {labels.requests} {requests}
               </span>
             </div>
-            {cache.partial && (
-              <div>
-                {labels.coverage} {exact.format(total.cacheKnownRequests)}/{requests}
-              </div>
-            )}
           </div>
         </section>
       }

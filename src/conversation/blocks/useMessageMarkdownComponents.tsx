@@ -48,7 +48,7 @@ const DefaultCodeBlockLanguage = 'text'
 const DiagramCodeBlockLanguages = new Set(['mermaid'])
 const TailMarkerCandidateTags = ['p', 'li', 'h1', 'h2', 'h3', 'h4'] as const
 
-const ConversationExpandableViewportHeightPx = 400
+const ConversationExpandableViewportHeightPx = 560
 const ConversationExpandableViewportOverflowTolerancePx = 1
 
 export const MessageFileRevealContext = createContext<Nullable<{
@@ -349,7 +349,7 @@ function RenderableDiagramCodeBlockFrame({
       initialView="preview"
       renderPreview={(toggleAction) => (
         <>
-          {children}
+          <ExpandableCodeBlockFrame>{children}</ExpandableCodeBlockFrame>
           <div className={styles.previewableCodeBlockToggleSlot}>{toggleAction}</div>
         </>
       )}
@@ -360,7 +360,7 @@ function RenderableDiagramCodeBlockFrame({
 function ExpandableCodeBlockFrame({ children }: { children: ReactElement }): ReactElement {
   const { t } = useConversationI18n()
   const { containerRef, expanded, hasOverflow, setExpanded } = useExpandableConversationViewport(
-    '[data-streamdown="code-block-body"]',
+    '[data-streamdown="code-block-body"], [data-streamdown="mermaid-block"] > :last-child',
     'code'
   )
   const collapsed = hasOverflow && !expanded

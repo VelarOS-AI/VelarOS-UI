@@ -383,7 +383,7 @@ function AssistantMessageSegmentsInner({
       sessionId={sessionId}
       messageId={messageId}
       runMarker={
-        !isStreaming && runMarker?.status !== 'aborted' && segment.key === lastTextSegmentKey
+        !isStreaming && segment.key === lastTextSegmentKey
           ? runMarker
           : null
       }
@@ -697,11 +697,9 @@ function AssistantMessageSegmentsInner({
         <React.Fragment key="activity-trailing">{activityTrailingElement}</React.Fragment>
       )
     }
-    // 中止角标放在全部内容之后，其他终态在没有正文时也独立显示。
+    // 有正文时统一使用末段行内角标；只有工具等无正文消息才需要独立位置。
     const standaloneMarker =
-      !isStreaming && (!lastTextSegmentKey || runMarker?.status === 'aborted')
-        ? settledRunMarker(runMarker)
-        : null
+      !isStreaming && !lastTextSegmentKey ? settledRunMarker(runMarker) : null
     if (standaloneMarker)
       renderedSegments.push(
         <div key="run-status" className={styles.standaloneStatusMarker}>

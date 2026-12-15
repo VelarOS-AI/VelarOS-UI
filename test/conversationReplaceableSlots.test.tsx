@@ -185,6 +185,7 @@ void describe('会话替换槽（messageCodeBlock）', () => {
 
     assert.equal(STREAMDOWN_MARKDOWN_PLUGINS.mermaid.name, 'mermaid')
     assert.match(markup, /data-view="preview"/)
+    assert.match(markup, /data-expandable-viewport="code"/)
     assert.match(markup, /aria-label="chat\.codeBlockShowSource"/)
   })
 

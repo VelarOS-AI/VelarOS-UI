@@ -193,7 +193,9 @@ export function useChatInputDraftActions({
   const handleKeyDown = (e: KeyboardEvent): void => {
     if (isComposing.current || e.nativeEvent.isComposing) return
     if (!hideSubmit && e.key === 'Enter' && !e.shiftKey && !e.altKey) {
-      const direct = directSendKey === 'Cmd' ? e.metaKey && !e.ctrlKey : directSendKey === 'Ctrl' && e.ctrlKey && !e.metaKey
+      const direct = !!directSendKey && (
+        (e.ctrlKey && !e.metaKey) || (directSendKey === 'Cmd' && e.metaKey && !e.ctrlKey)
+      )
       if ((e.ctrlKey || e.metaKey) && directSendKey && !direct) return
       e.preventDefault()
       if (

@@ -29,6 +29,7 @@ import {
   type SettledRunMarker,
   settledRunMarker,
 } from "./messageBubbleRenderModel";
+import { MessageStatusMarker } from "./MessageStatusMarker";
 import {
   getScriptExecutionMotionRevision,
   getToolActivityMotionRevision,
@@ -189,7 +190,10 @@ function getStructuredBlockRenderer(
   );
 }
 
-function PlainTextBlockFallback({ block }: { block: TextBlock }): ReactElement {
+function PlainTextBlockFallback({ block, tailMarker }: {
+  block: TextBlock;
+  tailMarker?: LooseOptional<SettledRunMarker>;
+}): ReactElement {
   const className =
     block.tone === "error"
       ? `${styles.markdownContent} ${styles.markdownError}`
@@ -197,7 +201,9 @@ function PlainTextBlockFallback({ block }: { block: TextBlock }): ReactElement {
 
   return (
     <div className={className}>
-      <p className={styles.textContent}>{block.text}</p>
+      <p className={styles.textContent}>
+        {block.text}{tailMarker && <MessageStatusMarker marker={tailMarker} />}
+      </p>
     </div>
   );
 }
@@ -242,7 +248,7 @@ function DeferredMessageMarkdownBlock({
   onOpenProjectPath?: (path: string) => unknown;
 }): ReactElement {
   const richRendererReady = useAfterFirstPaint();
-  const fallback = <PlainTextBlockFallback block={block} />;
+  const fallback = <PlainTextBlockFallback block={block} tailMarker={tailMarker} />;
 
   if (!richRendererReady) return fallback;
 
@@ -363,7 +369,7 @@ function MessageContentBlockInner({
       block,
       isStreaming,
       official: (
-        <Suspense fallback={<PlainTextBlockFallback block={block} />}>
+        <Suspense fallback={<PlainTextBlockFallback block={block} tailMarker={isStreaming ? null : settledRunMarker(runMarker)} />}>
           <LazyStreamingTextBlock
             block={block}
             animationKey={markdownScope}

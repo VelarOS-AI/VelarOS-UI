@@ -87,7 +87,7 @@ Object.assign(window, {
     expect(selected.join() === 'first,second', 'Normal arrow navigation and Enter must still select a mention')
     passed.push('mention modifiers preserve editing and ordinary navigation still selects')
 
-    for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey']] as const) {
+    for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey'], ['MacIntel', 'ctrlKey']] as const) {
       Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
       await update({ running: true, value: '' })
       expect(textarea().placeholder === '', `${platform} must leave the empty field visually blank during a run`)
@@ -96,12 +96,12 @@ Object.assign(window, {
       expect(!keydown('Enter', { shiftKey: true }).defaultPrevented, 'A running composer must allow a native newline')
       const event = keydown('Enter', { [modifier]: true })
       await settle()
-      expect(event.defaultPrevented && directSends === previousSends + 1, `${platform} must submit an independent message with the mention menu open`)
+      expect(event.defaultPrevented && directSends === previousSends + 1, `${platform} must request direct submission with the mention menu open`)
       expect(selected.join() === 'first,second', 'Direct send must bypass mention selection')
     }
     Reflect.deleteProperty(navigator, 'platform')
     await update({ running: false })
-    passed.push('Windows and Mac support independent sending during a run')
+    passed.push('Windows and Mac support direct sending during a run')
 
     await update({ value: 'draft to submit' })
     let settleSend!: () => void

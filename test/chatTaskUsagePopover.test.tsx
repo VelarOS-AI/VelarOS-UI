@@ -21,6 +21,7 @@ function panel(value: ChatTaskUsageTotals, cacheRates?: ChatCacheRates): string 
 
 void test('进度条显示历史缓存命中率，下方依次显示输入、输出和请求数', () => {
   const markup = panel(total, { history: 75, sinceCompaction: 50, latestRun: 25 })
+  assert.doesNotMatch(markup, /数据覆盖/u)
   assert.match(markup, /历史<\/span><strong>75\.0%/u)
   assert.match(markup, /data-unknown="false"[^>]*><span style="--task-cache-fill:75%"/u)
   assert.match(markup, /输入 5\.6M<\/span><span title="40,286">输出 40\.3K<\/span><span title="106">请求数 106<\/span>/u)
@@ -34,21 +35,21 @@ void test('历史命中率未知和真实零命中使用各自的进度条样式
   assert.match(zero, /data-unknown="false"[^>]*><span style="--task-cache-fill:0%"/u)
 })
 
-void test('部分覆盖显示已知标记、覆盖计数与真实缓存比例', () => {
+void test('会话累计只显示命中率，不展示数据覆盖或分轮指标', () => {
   const markup = panel(total)
-  assert.match(markup, /缓存·已知/u)
+  assert.match(markup, /缓存命中/u)
   assert.match(markup, /88\.3%/u)
-  assert.match(markup, /数据覆盖 98\/106/u)
+  assert.doesNotMatch(markup, /数据覆盖|缓存·已知|本轮|压缩后|历史/u)
   assert.match(markup, /title="4,932,480 \/ 5,585,770"/u)
   assert.match(markup, /data-unknown="false"/u)
 })
 
-void test('完整覆盖恢复普通标题；全部未知仍显示未知而不是0%', () => {
+void test('完整记录显示普通标题；全部未知仍显示未知而不是0%', () => {
   const full = panel({ ...total, requests: 98, incompleteRequests: 0, cacheMissingRequests: 0 })
   assert.match(full, /缓存命中/u)
   assert.doesNotMatch(full, /数据覆盖|缓存·已知/u)
   const unknown = panel({ ...total, cacheKnownRequests: 0, cacheKnownInputTokens: 0, cacheKnownReadTokens: 0 })
   assert.match(unknown, /—/u)
-  assert.match(unknown, /数据覆盖 0\/106/u)
+  assert.doesNotMatch(unknown, /数据覆盖|缓存·已知/u)
   assert.match(unknown, /data-unknown="true"/u)
 })

@@ -29,6 +29,15 @@
   font-variant-numeric: tabular-nums;
   color: var(--foreground);
 }
+.sessionRate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.sessionRate strong {
+  font-size: 13px;
+  font-weight: 500;
+}
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
