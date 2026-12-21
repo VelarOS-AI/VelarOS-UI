@@ -4,7 +4,7 @@ import type { FileChangeSummaryListEntry } from '../cards/FileChangeSummaryList'
 import type { ConversationRunMarkerView, UserActionResolution } from '../projection'
 import type { ConversationWorkerThread } from '../projection/conversationWorkerThread'
 
-import type { ChatGoalLifecycleAction, ChatMessage, UserActionCard } from '#contracts'
+import type { ChatGoalLifecycleAction, ChatMessage, ScriptExecutionBlock, UserActionCard } from '#contracts'
 import type { GoalDockViewModel } from '#internal/goalLifecycle'
 
 /**
@@ -95,6 +95,11 @@ export interface ConversationCodeBlockSlotProps {
  *   而这两格空白掉的是消息正文本身。可选性就是那道机械防线：不写它 = 官方实现。
  */
 export interface ConversationRenderSlots {
+  /** 脚本卡展开后，允许宿主按需补齐历史正文，沿用原卡片的详情渲染。 */
+  scriptExecutionDetails?: (props: {
+    block: ScriptExecutionBlock
+    render: (block: ScriptExecutionBlock) => ReactElement
+  }) => Nullable<ReactElement>
   /** 宿主操作放在答复复制按钮之后。 */
   assistantFooterActions?: (props: { message: ChatMessage; sessionId: string }) => Nullable<ReactElement>
   workerThreadPanel: (props: {

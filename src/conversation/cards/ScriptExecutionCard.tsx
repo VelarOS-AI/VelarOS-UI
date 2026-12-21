@@ -15,6 +15,7 @@ import {
   useConversationTranslatorRuntime,
 } from '../i18n'
 import { useTimerScope } from '../react-hooks/useTimerScope'
+import { useConversationRenderSlots } from '../render-slots'
 import { formatToolDurationMs } from '../tool-render/toolCallSummary'
 import { toolLeadingPhosphorIcon } from '../tool-render/toolLeadingPhosphorIcon'
 
@@ -52,6 +53,7 @@ export interface ScriptExecutionCardProps {
 function ScriptExecutionCardInner({ block }: ScriptExecutionCardProps): ReactElement {
   const { t, locale } = useConversationI18n()
   const translatorRuntime = useConversationTranslatorRuntime()
+  const slots = useConversationRenderSlots()
   const live = useConversationBlockHooks().useScriptLiveOutput(block.id)
   const observe = block.kind === 'observe'
   const blobs = block.kind === 'blobs'
@@ -83,7 +85,12 @@ function ScriptExecutionCardInner({ block }: ScriptExecutionCardProps): ReactEle
           ? <ScriptExecutionLiveDuration key={`${block.id}:${block.startedAt}`} startedAt={block.startedAt} />
           : t('executionStep.statusRunning')
         : block.status === 'queued' ? t('executionStep.statusQueued') : duration}
-      renderDetails={() => <ScriptExecutionDetails block={block} />}
+      renderDetails={() =>
+        slots.scriptExecutionDetails?.({
+          block,
+          render: (detail) => <ScriptExecutionDetails block={detail} />,
+        }) ?? <ScriptExecutionDetails block={block} />
+      }
     />
   )
 }
