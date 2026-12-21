@@ -98,6 +98,13 @@ export function resolvePopoverPosition({
     top = anchorBottom - contentHeight
   }
 
+  // 弹窗内下方空间不足时优先弹到上方，避免日历和时间面板覆盖触发控件。
+  if (
+    portalOrigin && side === 'bottom' &&
+    top + contentHeight > viewportHeight - viewportPadding &&
+    anchorRect.top - contentHeight - sideOffset >= viewportPadding
+  ) top = anchorRect.top - contentHeight - sideOffset
+
   // 视口坐标下的最终位置：先夹进视口，再换算成挂载容器内的坐标。
   const viewportLeft = clamp(left, viewportPadding, viewportWidth - contentWidth - viewportPadding)
   const viewportTop = clamp(top, viewportPadding, viewportHeight - contentHeight - viewportPadding)

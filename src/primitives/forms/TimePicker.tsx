@@ -3,7 +3,7 @@
  *
  * 样式：`.velar-time-picker-option` · 见 styles/components/。
  */
-import { type ComponentPropsWithoutRef, forwardRef, memo, type ReactElement, useState } from 'react'
+import { type ComponentPropsWithoutRef, forwardRef, memo, type ReactElement, useRef, useState } from 'react'
 import { ClockIcon } from '@phosphor-icons/react'
 
 import { useUiLocalization } from '../../i18n/UiLocalizationProvider'
@@ -53,6 +53,7 @@ export const TimePicker = memo(
   ): ReactElement {
     const localization = useUiLocalization()
     const [open, setOpen] = useState(false)
+    const panel = useRef<HTMLDivElement>(null)
     const timeParts = getTimeParts(value)
     const displayValue = value.trim() || placeholder
 
@@ -79,6 +80,19 @@ export const TimePicker = memo(
           role="option"
           aria-label={label}
           aria-selected={selected}
+          tabIndex={selected ? 0 : -1}
+          onKeyDown={(event) => {
+            const { key, currentTarget } = event
+            if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return
+            event.preventDefault()
+            const values = kind === 'hour' ? HourValues : MinuteValues
+            const index = Number(optionValue)
+            const next = key === 'Home' ? 0 : key === 'End' ? values.length - 1
+              : (index + (key === 'ArrowDown' ? 1 : -1) + values.length) % values.length
+            const option = currentTarget.parentElement?.children.item(next) as Nullable<HTMLButtonElement>
+            option?.focus()
+            option?.click()
+          }}
           className={cn(
             'velar-time-picker-option',
             selected && 'velar-time-picker-option-selected'
@@ -131,8 +145,19 @@ export const TimePicker = memo(
           sideOffset={6}
           className="velar-time-picker-popover"
           widthStrategy="anchor"
+          onOpenAutoFocus={() => {
+            const selected = panel.current?.querySelectorAll<HTMLButtonElement>('[aria-selected="true"]')
+            // 只滚动各自的时、分列，不带动外层表单。
+            selected?.forEach((option) => {
+              const column = option.parentElement
+              if (!column) return
+              column.scrollTop += option.getBoundingClientRect().top - column.getBoundingClientRect().top
+                - (column.clientHeight - option.offsetHeight) / 2
+            })
+            selected?.[0]?.focus({ preventScroll: true })
+          }}
         >
-          <div className="velar-time-picker-panel" aria-label={localization.chooseTime}>
+          <div ref={panel} className="velar-time-picker-panel" aria-label={localization.chooseTime}>
             <div className="velar-time-picker-column" role="listbox" aria-label={localization.hour}>
               {HourValues.map((hour) => renderOption('hour', hour))}
             </div>

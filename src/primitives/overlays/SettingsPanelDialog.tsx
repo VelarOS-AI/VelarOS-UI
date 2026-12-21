@@ -3,7 +3,7 @@
  *
  * 样式：`.velar-settings-panel-dialog-size-md` · 见 styles/components/。
  */
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useRef } from 'react'
 import { XIcon } from '@phosphor-icons/react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 
@@ -59,6 +59,7 @@ export function SettingsPanelDialog({
   bodyClassName,
   showClose = true,
 }: SettingsPanelDialogProps): ReactElement {
+  const content = useRef<HTMLDivElement>(null)
   const hasDescription = !!description
   const localization = useUiLocalization()
   // 没有描述时必须显式传 aria-describedby={undefined}，Radix 才不再关联描述；有描述时不传这个键，沿用它生成的 id。
@@ -73,6 +74,11 @@ export function SettingsPanelDialog({
         />
         <DialogPrimitive.Content
           {...describedByProps}
+          ref={content}
+          onEscapeKeyDown={(event) => {
+            // Radix 在捕获阶段先于浮层收到 Esc。先让浮层收起，避免同时丢弃弹窗内的草稿。
+            if (content.current?.querySelector('[data-velar-popover-layer-id]')) event.preventDefault()
+          }}
           data-slot="settings-panel-dialog"
           className={cn(
             'velar-settings-panel-dialog-shell',

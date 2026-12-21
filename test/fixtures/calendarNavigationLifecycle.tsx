@@ -2,6 +2,10 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { CalendarDatePicker, CalendarDateRangePicker } from '../../src/primitives/forms/Calendar'
+import { TimePicker } from '../../src/primitives/forms/TimePicker'
+import { SettingsPanelDialog } from '../../src/primitives/overlays/SettingsPanelDialog'
+
+import '../../src/styles/components/primitives/time-picker.css'
 
 const root = createRoot(document.getElementById('root')!)
 let single: string | null = '2026-06-10'
@@ -66,6 +70,28 @@ Object.assign(window, {
     expect(calendar('range-calendar').querySelector('.velar-calendar-nav-button-previous')!.getAttribute('aria-disabled') === 'true', 'Minimum month must disable backward navigation')
     await click('.velar-calendar-nav-button-previous', calendar('range-calendar'))
     expect(month('range-calendar') === 'May 2026', 'Clicking disabled backward navigation must keep the minimum month')
+    let dismissed = false
+    let time = '21:47'
+    root.render(
+      <SettingsPanelDialog open title="Schedule" onOpenChange={() => { dismissed = true }}>
+        <TimePicker value={time} onChange={(next) => { time = next }} aria-label="time" />
+      </SettingsPanelDialog>
+    )
+    await settle()
+    await click('[aria-label="time"]')
+    const options = document.querySelectorAll<HTMLElement>('[role="option"][aria-selected="true"]')
+    expect(options.length === 2 && document.activeElement === options[0], 'Opening must focus the selected hour')
+    for (const option of options) {
+      const column = option.parentElement!.getBoundingClientRect()
+      const box = option.getBoundingClientRect()
+      expect(box.top >= column.top && box.bottom <= column.bottom, 'Selected hour and minute must both be visible')
+    }
+    options[0].dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true, cancelable:true }))
+    await settle()
+    expect(time === '22:47', 'Arrow keys must change only the focused column')
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }))
+    await settle()
+    expect(!dismissed && !document.querySelector('[role="listbox"]'), 'Escape must only close the picker')
     root.unmount()
     return ['single date navigation and selected-month reopening', 'cross-month range selection with minimum and maximum limits']
   },
