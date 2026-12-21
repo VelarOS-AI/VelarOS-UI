@@ -337,12 +337,14 @@ export const conversationZhCNMessages = {
     phaseVerifying: '验证中',
     phaseWaitingConfirmation: '等待确认',
     phaseWaitingUserBrowser: '等待浏览器操作中',
-    reconnecting: '重连中 {attempt}/{count}',
-    reconnectingDescription: '连接刚刚中断，正在进行第 {attempt}/{count} 次重连尝试。',
+    reconnecting: '重新连接中 {attempt}/{count}',
+    rateLimited: '模型限流',
+    retryCountdown: '{seconds} 秒后重新连接 · {attempt}/{count}',
+    reconnectingDescription: '连接刚刚中断，正在进行第 {attempt}/{count} 次重新连接尝试。',
     reconnectingDescriptionIndefinite:
-      '网络连接暂时不可用，后台会继续等待并进行第 {attempt} 次重连。',
-    reconnectingIndefinite: '等待网络恢复 · 第 {attempt} 次重连',
-    reconnectingTitle: '连接中断，正在重连',
+      '网络连接暂时不可用，后台会继续等待并进行第 {attempt} 次重新连接。',
+    reconnectingIndefinite: '等待网络恢复 · 第 {attempt} 次重新连接',
+    reconnectingTitle: '连接中断，重新连接中',
     runAbortedDescription: '你已经停止了当前任务。',
     runAbortedTitle: '本次运行已中止',
     running: '运行中',
@@ -756,6 +758,8 @@ export const conversationEnUSMessages = {
     phaseWaitingConfirmation: 'Awaiting confirmation',
     phaseWaitingUserBrowser: 'Waiting for browser',
     reconnecting: 'Reconnecting {attempt}/{count}',
+    rateLimited: 'Model rate limit reached',
+    retryCountdown: 'Reconnecting in {seconds}s · {attempt}/{count}',
     reconnectingDescription:
       'The connection dropped and the app is retrying attempt {attempt} of {count}.',
     reconnectingDescriptionIndefinite:

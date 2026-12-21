@@ -3,7 +3,10 @@ import { describe, expect, test } from 'bun:test'
 import type { ChatMessage, ContentBlock, ScriptExecutionBlock } from '../src/conversation/contracts'
 import { conversationMessagesByLocale } from '../src/conversation/i18n/conversationMessageCatalog'
 import type { ConversationTranslator } from '../src/conversation/i18n/conversationTranslator'
-import type { ChatStatusRuntime } from '../src/conversation/status/chatStatus'
+import {
+  getChatInlineNoticeMeta,
+  type ChatStatusRuntime,
+} from '../src/conversation/status/chatStatus'
 import { readConversationLiveActivity } from '../src/conversation/status/readConversationLiveActivity'
 const translator: ConversationTranslator = {
   lookupMessage: (locale, key) => {
@@ -35,6 +38,21 @@ const runtime: ChatStatusRuntime = {
   awaitingConfirmationMessage: null,
   awaitingInputQuestion: null,
 }
+test('重放限流事件按原截止时间倒计时，发起请求后显示重新连接中', () => {
+  const state = {
+    ...runtime,
+    connectionRetryAttempt: 2,
+    connectionRetryMaxAttempts: 3,
+    connectionRetry: { at: 10500, rateLimited: true },
+  }
+  const text = (now: number) => getChatInlineNoticeMeta(state, 'zh-CN', { now }, translator)?.text
+  expect(text(1000)).toBe('模型限流 · 10 秒后重新连接 · 2/3')
+  expect(text(10499)).toBe('模型限流 · 1 秒后重新连接 · 2/3')
+  expect(text(10500)).toBe('重新连接中 2/3')
+  expect(getChatInlineNoticeMeta(state, 'en-US', { now: 9500 }, translator)?.text).toContain(
+    'Reconnecting in 1s'
+  )
+})
 function script(
   title: string,
   status: ScriptExecutionBlock['status'] = 'running'

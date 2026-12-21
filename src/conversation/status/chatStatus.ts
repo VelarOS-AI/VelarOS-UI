@@ -29,6 +29,7 @@ export interface ChatStatusRuntime {
   lastError: Nullable<string>
   connectionRetryAttempt: Nullable<number>
   connectionRetryMaxAttempts: Nullable<number>
+  connectionRetry?: Nullable<{ at: number; rateLimited: boolean }>
   lastRunStartedAt: Nullable<number>
   awaitingConfirmationMessage: Nullable<string>
   awaitingInputQuestion: Nullable<string>
@@ -115,9 +116,22 @@ function getInlineTeamPhaseLabelKey(phase: TeamExecutionPhase): ConversationMess
 function getReconnectingLabel(
   runtime: ChatStatusRuntime,
   locale: AppLocale,
-  conversationTranslate: ConversationTranslate
+  conversationTranslate: ConversationTranslate,
+  now = Date.now(),
+  includeReason = true
 ): string {
   const attempt = runtime.connectionRetryAttempt ?? 1
+  const retry = runtime.connectionRetry
+  if (retry && retry.at > now && isPresent(runtime.connectionRetryMaxAttempts)) {
+    const countdown = conversationTranslate(locale, 'status.retryCountdown', {
+      seconds: Math.ceil((retry.at - now) / 1000),
+      attempt,
+      count: runtime.connectionRetryMaxAttempts,
+    })
+    return includeReason && retry.rateLimited
+      ? `${conversationTranslate(locale, 'status.rateLimited')} · ${countdown}`
+      : countdown
+  }
 
   if (isPresent(runtime.connectionRetryMaxAttempts))
     return conversationTranslate(locale, 'status.reconnecting', {
@@ -192,15 +206,20 @@ export function getChatNoticeMeta(
   const conversationTranslate = translatorRuntime.translate
   if (runtime.status === 'running' && isPresent(runtime.connectionRetryAttempt))
     return {
-      title: conversationTranslate(locale, 'status.reconnectingTitle'),
-      description: isPresent(runtime.connectionRetryMaxAttempts)
-        ? conversationTranslate(locale, 'status.reconnectingDescription', {
-            attempt: runtime.connectionRetryAttempt,
-            count: runtime.connectionRetryMaxAttempts,
-          })
-        : conversationTranslate(locale, 'status.reconnectingDescriptionIndefinite', {
-            attempt: runtime.connectionRetryAttempt,
-          }),
+      title: conversationTranslate(
+        locale,
+        runtime.connectionRetry?.rateLimited ? 'status.rateLimited' : 'status.reconnectingTitle'
+      ),
+      description: runtime.connectionRetry
+        ? getReconnectingLabel(runtime, locale, conversationTranslate, Date.now(), false)
+        : isPresent(runtime.connectionRetryMaxAttempts)
+          ? conversationTranslate(locale, 'status.reconnectingDescription', {
+              attempt: runtime.connectionRetryAttempt,
+              count: runtime.connectionRetryMaxAttempts,
+            })
+          : conversationTranslate(locale, 'status.reconnectingDescriptionIndefinite', {
+              attempt: runtime.connectionRetryAttempt,
+            }),
       tone: 'running',
     }
 
@@ -328,7 +347,7 @@ export function getChatInlineNoticeMeta(
   if (runtime.status === 'running' && isPresent(runtime.connectionRetryAttempt))
     return {
       tone: 'running',
-      text: getReconnectingLabel(runtime, locale, conversationTranslate),
+      text: getReconnectingLabel(runtime, locale, conversationTranslate, options.now),
     }
 
   if (runtime.status === 'running')
