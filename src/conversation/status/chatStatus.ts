@@ -29,7 +29,7 @@ export interface ChatStatusRuntime {
   lastError: Nullable<string>
   connectionRetryAttempt: Nullable<number>
   connectionRetryMaxAttempts: Nullable<number>
-  connectionRetry?: Nullable<{ at: number; rateLimited: boolean }>
+  connectionRetry?: LooseOptional<{ at: number; rateLimited: boolean }>
   lastRunStartedAt: Nullable<number>
   awaitingConfirmationMessage: Nullable<string>
   awaitingInputQuestion: Nullable<string>

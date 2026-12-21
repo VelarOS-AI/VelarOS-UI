@@ -43,6 +43,7 @@ const ImmediateStreamStateKinds = new Set([
   'awaiting-input',
   'error',
   'retrying-turn',
+  'reconnecting',
 ])
 
 /**
@@ -66,8 +67,8 @@ export type ChatStreamPacerEventClass =
 const MaxBatchedEventsPerFrame = 200
 
 /**
- * 运行状态种类的起搏归类：`done` 平滑收尾；中止、错误、等待输入/确认、整轮重试立即排空；
- * 其余（阶段、轮次、重连…）按到达顺序成块。宿主事件形状不同，归类都查这一张表。
+ * 运行状态种类的起搏归类：`done` 平滑收尾；中止、错误、等待输入/确认、整轮重试和重连立即排空；
+ * 其余（阶段、轮次等）按到达顺序成块。宿主事件形状不同，归类都查这一张表。
  */
 export function classifyChatStreamStateKind(kind: string): 'terminal' | 'immediate' | 'structural' {
   if (kind === 'done') return 'terminal'
@@ -286,7 +287,7 @@ export class ChatStreamPacer<TEvent = ChatStreamEvent> {
       return
     }
 
-    // error / aborted / awaiting-* / notice / turn-context 仍需立即处理。
+    // 重连倒计时已经开始，和交互、中止等事件一样不能等逐字输出追上。
     if (eventClass.kind === 'immediate') {
       this.applyImmediateEvent(sessionId, event)
       return

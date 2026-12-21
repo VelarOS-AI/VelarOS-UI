@@ -15,7 +15,7 @@ import { DefaultStreamPaceTuning } from '../src/conversation/stream/streamPaceBu
 type HostEvent =
   | { type: 'thinking'; streamId: string; text: string }
   | { type: 'tool'; id: string; step: string }
-  | { type: 'runtime'; kind: string }
+  | { type: 'runtime'; kind: string; attempt?: number }
   | { type: 'worker'; n: number }
 
 function classifyHostEvent(event: HostEvent): ChatStreamPacerEventClass {
@@ -123,6 +123,21 @@ void describe('chat stream pacer with a host event shape', () => {
     const pieces = log.map((entry) => JSON.parse(entry.slice(entry.indexOf(':') + 1)) as HostEvent)
     assert.ok(pieces.every((piece) => piece.type === 'thinking' && piece.streamId === 'r1'))
     assert.equal(pieces.map((piece) => (piece as { text: string }).text).join(''), 'let me think')
+  })
+
+  void test('retries reach the live status in order even with text queued and no frame available', () => {
+    const { pacer, frames, log } = createHostPacer()
+    pacer.enqueueText('s', 1, 'partial')
+    for (const attempt of [1, 2, 3, 4]) {
+      const event = { type: 'runtime', kind: 'reconnecting', attempt } as const
+      pacer.enqueueLiveEvent('s', attempt + 1, event)
+      assert.equal(log.at(-1), `now:${JSON.stringify(event)}`)
+    }
+    assert.equal(joinedText(log), 'partial')
+    pacer.enqueueText('s', 6, ' recovered')
+    frames.runAll()
+    assert.equal(joinedText(log), 'partial recovered')
+    assert.equal(log.filter((item) => item.includes('reconnecting')).length, 4)
   })
 
   void test('an interrupting event drains the backlog first, without waiting for frames', () => {
@@ -314,6 +329,7 @@ void describe('chat stream pacer default classification', () => {
     assert.equal(classify({ type: 'state', payload: { kind: 'done' } }), 'terminal')
     assert.equal(classify({ type: 'state', payload: { kind: 'aborted' } }), 'immediate')
     assert.equal(classify({ type: 'state', payload: { kind: 'awaiting-input' } }), 'immediate')
+    assert.equal(classify({ type: 'state', payload: { kind: 'reconnecting' } }), 'immediate')
     assert.equal(classify({ type: 'state', payload: { kind: 'phase' } }), 'structural')
     assert.equal(classify({ type: 'error', payload: { message: 'x' } }), 'immediate')
     assert.equal(classify({ type: 'tool-call', payload: { toolCallId: 't' } }), 'tool')
