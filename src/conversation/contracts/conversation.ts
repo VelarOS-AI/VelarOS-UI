@@ -749,6 +749,7 @@ export interface StreamUsageTelemetryPayload {
 export type TeamExecutionPhase =
   | 'creating-task'
   | 'collecting-context'
+  | 'retrying-output'
   | 'preparing-tools'
   | 'building-prompt'
   | 'requesting-model'

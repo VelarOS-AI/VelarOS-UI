@@ -88,6 +88,7 @@ const STATUS_TONES: Record<ChatRunStatus, ChatStatusTone> = {
 const TEAM_PHASE_LABEL_KEYS: Record<TeamExecutionPhase, ConversationMessageKey> = {
   'creating-task': 'status.phaseCreatingTask',
   'collecting-context': 'status.phaseCollectingContext',
+  'retrying-output': 'status.phaseRetryingOutput',
   'preparing-tools': 'status.phasePreparingTools',
   'building-prompt': 'status.phaseBuildingPrompt',
   'requesting-model': 'status.phaseRequestingModel',

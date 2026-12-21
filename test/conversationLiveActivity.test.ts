@@ -158,6 +158,12 @@ describe('current conversation activity', () => {
     ).toBe('选择工作目录')
   })
   test('new phases and a new run cannot reuse stale activity', () => {
+    expect(activity([script('旧检查')], { teamPhase: 'collecting-context' }).liveTraceSummary).toBe(
+      '正在压缩上下文'
+    )
+    expect(activity([script('旧检查')], { teamPhase: 'retrying-output' }).liveTraceSummary).toBe(
+      '正在调整输出长度并重试'
+    )
     expect(activity([script('旧检查')], { teamPhase: 'requesting-model' }).liveTraceSummary).toBe(
       '发起请求'
     )
