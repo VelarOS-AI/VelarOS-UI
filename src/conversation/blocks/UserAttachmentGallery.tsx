@@ -123,7 +123,7 @@ function UserAttachmentGalleryInner({
             return (
               <div key={attachment.id} className={styles.userFileChip}>
                 {fileActions && path ? (
-                  <button type="button" className={styles.userFileOpen} title={path}
+                  <button type="button" data-chat-file-open="" className={styles.userFileOpen} title={path}
                     onClick={() => void fileActions.openPathInLight(path)}>
                     {content}
                   </button>

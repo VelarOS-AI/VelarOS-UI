@@ -461,7 +461,7 @@ button.fileChipContent {
   display: block;
   field-sizing: content;
   min-height: 1lh;
-  max-height: min(55vh, 32rem);
+  max-height: min(55vh, var(--chat-composer-textarea-max-height, 32rem));
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -749,6 +749,7 @@ button.fileChipContent {
 .textareaWrapper .textarea {
   @apply min-h-[54px] w-full resize-none bg-transparent text-foreground outline-none placeholder:text-muted-foreground;
   padding-inline: var(--chat-input-content-pad-x);
+  max-height: var(--chat-composer-textarea-max-height, none);
   padding-top: 10px;
   padding-bottom: 0;
   font-size: var(--ui-font-body);
@@ -811,6 +812,7 @@ button.fileChipContent {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   padding-inline: var(--chat-input-content-pad-x);
+  max-height: var(--chat-composer-textarea-max-height, none);
   padding-top: 10px;
   padding-bottom: 0;
   color: var(--muted-foreground);

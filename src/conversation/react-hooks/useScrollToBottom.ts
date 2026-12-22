@@ -45,6 +45,35 @@ const ContentGrowthUpwardTolerancePx = 48
 const ClampGuardRestoreTolerancePx = 1
 const UnsetRestoreKey = Symbol('unset-scroll-restore-key')
 const rememberedViews = new Map<unknown, ConversationScrollView>()
+
+interface ReadingPoint {
+  node: HTMLElement
+  width: number
+  height: number
+  offset: number
+}
+
+// 分栏会让同一条消息内部的图片和段落重新折行。优先对齐刚打开的链接，否则取阅读区上部的正文。
+function readPoint(element: HTMLElement, target?: HTMLElement): Nullable<ReadingPoint> {
+  const { top, left, width } = element.getBoundingClientRect()
+  const node =
+    target ??
+    element.ownerDocument
+      .elementFromPoint?.(left + width / 2, top + element.clientHeight / 3)
+      ?.closest<HTMLElement>('p, li, pre, tr, h1, h2, h3, [data-message-id]')
+  if (!node || !element.contains(node)) return null
+  return {
+    node,
+    width: element.clientWidth,
+    height: element.clientHeight,
+    offset: node.getBoundingClientRect().top - top,
+  }
+}
+
+function viewportChangedSize(element: HTMLElement, point: ReadingPoint): boolean {
+  return point.width !== element.clientWidth || point.height !== element.clientHeight
+}
+
 function readScrollAnchor(element: HTMLElement): Nullable<ConversationScrollAnchor> {
   const top = element.getBoundingClientRect().top
   for (const node of element.querySelectorAll<HTMLElement>('[data-message-id]')) {
@@ -135,6 +164,7 @@ export function useScrollToBottom<T extends HTMLElement>(
   const lastRestoreKeyRef = useRef<unknown>(UnsetRestoreKey)
   const scrollTimers = useTimerScope('useScrollToBottom')
   const scrollFrameRef = useRef<Nullable<TimerLease>>(null)
+  const readingPoint = useRef<Nullable<ReadingPoint>>(null)
   const restoredAnchorRef = useRef<Nullable<ConversationScrollAnchor>>(null)
   const pendingRestoreScrollTopRef = useRef<Nullable<number>>(null)
 
@@ -276,6 +306,12 @@ export function useScrollToBottom<T extends HTMLElement>(
     [scrollFollow]
   )
 
+  const cancelPendingScroll = useCallback((): void => {
+    if (!isPresent(scrollFrameRef.current)) return
+    scrollFrameRef.current.cancel()
+    scrollFrameRef.current = null
+  }, [])
+
   const scrollToBottomIfPinned = useCallback((): void => {
     const element = ref.current
     if (!element) return
@@ -285,6 +321,24 @@ export function useScrollToBottom<T extends HTMLElement>(
       shouldStickToBottomRef.current = true
       scrollToBottom(element)
       return
+    }
+
+    const point = readingPoint.current
+    if (point && element.clientWidth && element.clientHeight && viewportChangedSize(element, point)) {
+      const current = readPoint(element, point.node)
+      if (current && point.node.getClientRects().length) {
+        cancelPendingScroll()
+        restoredAnchorRef.current = null
+        pendingRestoreScrollTopRef.current = null
+        const offset = Math.min(point.offset, current.height - 32)
+        element.scrollTop += current.offset - offset
+        lastScrollTopRef.current = element.scrollTop
+        shouldStickToBottomRef.current = isAtBottom(element)
+        readingPoint.current = { ...current, offset: point.offset }
+        persistScrollTop(element, element.scrollTop)
+        return
+      }
+      readingPoint.current = null
     }
 
     if (restorePendingScrollTop(element)) return
@@ -308,6 +362,8 @@ export function useScrollToBottom<T extends HTMLElement>(
 
     scrollToBottom(element)
   }, [
+    cancelPendingScroll,
+    isAtBottom,
     isNearBottom,
     persistScrollTop,
     ref,
@@ -315,12 +371,6 @@ export function useScrollToBottom<T extends HTMLElement>(
     scrollToBottom,
     settleScrollClampGuard,
   ])
-
-  const cancelPendingScroll = useCallback((): void => {
-    if (!isPresent(scrollFrameRef.current)) return
-    scrollFrameRef.current.cancel()
-    scrollFrameRef.current = null
-  }, [])
 
   const suspendAutoScroll = useCallback((): void => {
     if (followLockedRef.current) return
@@ -391,7 +441,8 @@ export function useScrollToBottom<T extends HTMLElement>(
     }
 
     const currentScrollTop = element.scrollTop
-    if (Math.abs(currentScrollTop - lastScrollTopRef.current) > UpwardScrollTolerancePx) restoredAnchorRef.current = null
+    const moved = Math.abs(currentScrollTop - lastScrollTopRef.current) > UpwardScrollTolerancePx
+    if (moved) restoredAnchorRef.current = null
     shouldStickToBottomRef.current = resolveAutoScrollPinnedAfterScroll({
       previousPinned: shouldStickToBottomRef.current,
       previousScrollTop: lastScrollTopRef.current,
@@ -400,12 +451,26 @@ export function useScrollToBottom<T extends HTMLElement>(
       isAtBottom: isAtBottom(element),
       upwardScrollTolerancePx: UpwardScrollTolerancePx,
     })
+    const point = readingPoint.current
+    // 重排引起的浏览器夹底可能先触发 scroll，要让 ResizeObserver 用调整前的位置。
+    if (moved && (!point || !viewportChangedSize(element, point))) {
+      readingPoint.current = shouldStickToBottomRef.current ? null : readPoint(element)
+    }
     lastScrollTopRef.current = currentScrollTop
     persistScrollTop(element, currentScrollTop)
     // 读者上滑时占位随之缩小；滚完余量回到底部即恢复跟随，占位清零。
     settleScrollClampGuard(element, 'reader-scroll')
   }, [isAtBottom, isNearBottom, persistScrollTop, ref, settleScrollClampGuard])
 
+  useEventListener(
+    'click',
+    (event: MouseEvent) => {
+      if (followLockedRef.current || !ref.current || !(event.target instanceof Element)) return
+      const target = event.target.closest<HTMLElement>('a[href], [data-chat-file-open]')
+      if (target) readingPoint.current = readPoint(ref.current, target)
+    },
+    { target: () => ref.current, capture: true }
+  )
   useEventListener('scroll', updatePinnedState, { target: () => ref.current, passive: true })
   useEventListener('wheel', handleWheel, {
     target: () => ref.current,
@@ -417,6 +482,7 @@ export function useScrollToBottom<T extends HTMLElement>(
 
   const setFollowLocked = useCallback(
     (locked: boolean): void => {
+      readingPoint.current = null
       followLockedRef.current = locked
       setFollowLockedState(locked)
 
@@ -442,6 +508,7 @@ export function useScrollToBottom<T extends HTMLElement>(
     lastResetKeyRef.current = resetKey
     lastRestoreKeyRef.current = restoreKey
     // 换会话或发出新消息：之前没追到的恢复位置作废（换会话时下面会按新会话重新读取）。
+    if (viewportChanged || resetKeyChanged || restoreKeyChanged) readingPoint.current = null
     if (resetKeyChanged) restoredAnchorRef.current = null
     if (resetKeyChanged) pendingRestoreScrollTopRef.current = null
     shouldStickToBottomRef.current = resolveAutoScrollPinnedAfterReset({

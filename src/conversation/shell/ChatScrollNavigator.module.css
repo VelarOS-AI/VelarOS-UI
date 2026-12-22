@@ -81,9 +81,9 @@
 @container chat-conversation-body (max-width: 54rem) or (max-height: 28rem) {
   .root {
     top: auto;
-    right: 50%;
+    right: 16px;
     bottom: clamp(4px, var(--chat-input-dock-height, 0px) + 4px, 100% - 36px);
-    transform: translateX(50%);
+    transform: none;
     flex-direction: row;
     gap: 4px;
     transition: opacity 140ms ease;
@@ -93,6 +93,25 @@
   .followLayer {
     flex-direction: row;
     padding: 2px;
+  }
+
+  /* 让跟随按钮始终留在原位，指针横移到方向键时不经过空隙。 */
+  @media (hover: hover) {
+    .root {
+      gap: 0;
+    }
+
+    .rail {
+      position: absolute;
+      right: 100%;
+      bottom: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .root:not(:hover, :has(:focus-visible)) .rail {
+      opacity: 0;
+      pointer-events: none;
+    }
   }
 
   .root .button {

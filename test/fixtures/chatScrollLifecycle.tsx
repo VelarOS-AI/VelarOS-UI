@@ -147,6 +147,27 @@ Object.assign(window, {
     viewport().dispatchEvent(new Event(AutoScrollSuspendEventName))
     viewport().scrollTop = 600
     await settle()
+    // 预览改变消息宽度时，前面的缩略图换行，点击的链接仍应留在原来的位置。
+    const view = viewport()
+    const row = view.querySelector<HTMLElement>('[data-message-id="transcript"]')!
+    const link = document.createElement('a')
+    link.href = 'file:///notes.md'
+    link.textContent = 'notes.md'
+    link.style.cssText = 'position: relative; top: 720px'
+    link.onclick = (event) => event.preventDefault()
+    row.append(link)
+    const initialTop = link.getBoundingClientRect().top
+    link.click()
+    view.style.width = '320px'
+    link.style.top = '824px'
+    await settle()
+    expectNear(link.getBoundingClientRect().top, initialTop, 'Link stays in place after preview opens')
+    view.style.width = '400px'
+    link.style.top = '720px'
+    await settle()
+    expectNear(link.getBoundingClientRect().top, initialTop, 'Link stays in place after preview closes')
+    link.remove()
+    passed.push('preview reflow preserves the clicked link')
     const oldViewport = viewport()
     await render({ generation: 1 })
     if (viewport() === oldViewport) throw Error('Fixture did not replace the viewport')
