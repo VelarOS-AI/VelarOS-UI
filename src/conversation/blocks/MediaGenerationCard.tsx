@@ -10,6 +10,8 @@ import { ImagePreviewDialog } from '@velaros-ai/ui/primitives/overlays/ImagePrev
 import { useConversationI18n } from '../i18n'
 import { useImagePreviewDialogMessages } from '../react-hooks/useImagePreviewDialogMessages'
 
+import { ViewedImages } from './ToolModelImageGroup'
+
 import styles from './MediaGenerationCard.module.css'
 
 import type { ContentBlock } from '#contracts'
@@ -39,6 +41,13 @@ export function MediaGenerationGallery({
 }: {
   blocks: readonly MediaBlock[]
 }): ReactElement {
+  const { t } = useConversationI18n()
+  if (blocks[0]?.origin === 'tool') {
+    const items = blocks.flatMap((block) => block.status === 'ready'
+      ? [{ id: block.id, src: block.src, alt: t('browser.modelImageGroup') }]
+      : [])
+    return <ViewedImages items={items} />
+  }
   const kind = blocks[0]?.kind
   if (kind !== 'image')
     return (

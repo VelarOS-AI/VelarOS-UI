@@ -8,7 +8,7 @@ import { ImagePreviewDialog } from '@velaros-ai/ui/primitives/overlays/ImagePrev
 
 import { ExpandableContentControls } from '../cards/ExpandableContentControls'
 import { useConversationI18n } from '../i18n'
-import type { ConversationRewindPlan } from '../projection'
+import type { ConversationRewindPlan, MessageActionView } from '../projection'
 import { useImagePreviewDialogMessages } from '../react-hooks/useImagePreviewDialogMessages'
 import { useConversationImageAttachmentReader } from '../shell/conversationActionPort'
 
@@ -53,11 +53,13 @@ function formatBrowserElementChipTitle(
 
 function UserMessageBubbleInner({
   message,
+  fileActions,
   onRewindToMessage,
   canRewindToMessage = true,
   getRewindPlan,
 }: {
   message: ChatMessage
+  fileActions?: MessageActionView
   onRewindToMessage?: (messageId: string, options?: { restoreFiles?: boolean }) => Promise<void>
   canRewindToMessage?: boolean
   getRewindPlan?: (messageId: string) => Nullable<ConversationRewindPlan>
@@ -212,6 +214,7 @@ function UserMessageBubbleInner({
             >
               <div ref={bodyRef} className={styles.userBubbleBody}>
                 <UserAttachmentGallery
+                  fileActions={fileActions}
                   attachments={attachments}
                   imageAttachments={imageAttachments}
                   previewLabel={t('chat.openImagePreview')}

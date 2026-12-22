@@ -1,12 +1,14 @@
 import { memo, type ReactElement, useMemo } from 'react'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react'
 
 import { Button } from '@velaros-ai/ui/primitives/buttons/Button'
+import { IconButton } from '@velaros-ai/ui/primitives/buttons/IconButton'
 import { FileTypeIcon } from '@velaros-ai/ui/primitives/display/FileTypeIcon'
 
-import {
-  buildImageAttachmentSrc,
-  formatAttachmentSize,
-} from './messageBubbleRenderModel'
+import { useConversationI18n } from '../i18n'
+import type { MessageActionView } from '../projection'
+
+import { buildImageAttachmentSrc } from './messageBubbleRenderModel'
 
 import styles from './MessageBubble.module.css'
 
@@ -64,13 +66,16 @@ function UserAttachmentGalleryInner({
   attachments,
   imageAttachments,
   previewLabel,
+  fileActions,
   onPreviewImage,
 }: {
   attachments: ChatAttachmentMeta[]
   imageAttachments: SerializedImageAttachment[]
+  fileActions?: MessageActionView
   previewLabel: string
   onPreviewImage: (index: number) => void
 }): Nullable<ReactElement> {
+  const { t } = useConversationI18n()
   const { previewImages, fileLikeAttachments } = useMemo(
     () => buildUserAttachmentGalleryModel(attachments, imageAttachments),
     [attachments, imageAttachments]
@@ -107,22 +112,32 @@ function UserAttachmentGalleryInner({
 
       {!isEmpty(fileLikeAttachments) && (
         <div className={styles.userFileList}>
-          {fileLikeAttachments.map((attachment) => (
-            <div key={attachment.id} className={styles.userFileChip}>
-              <FileTypeIcon
-                fileName={attachment.name}
-                mediaType={attachment.mediaType}
-                size={14}
-                className={styles.userFileIcon}
-              />
-              <div className={styles.userFileMeta}>
-                <div className={styles.userFileName} title={attachment.name}>
-                  {attachment.name}
-                </div>
-                <div className={styles.userFileSize}>{formatAttachmentSize(attachment.size)}</div>
+          {fileLikeAttachments.map((attachment) => {
+            const path = attachment.path?.trim()
+            const content = (
+              <>
+                <FileTypeIcon fileName={attachment.name} mediaType={attachment.mediaType} size={14} className={styles.userFileIcon} />
+                <span className={styles.userFileName} title={attachment.name}>{attachment.name}</span>
+              </>
+            )
+            return (
+              <div key={attachment.id} className={styles.userFileChip}>
+                {fileActions && path ? (
+                  <button type="button" className={styles.userFileOpen} title={path}
+                    onClick={() => void fileActions.openPathInLight(path)}>
+                    {content}
+                  </button>
+                ) : content}
+                {path && fileActions?.revealMessagePath && (
+                  <IconButton variant="ghost" size={22} label={t('chat.openContainingFolder')}
+                    title={t('chat.openContainingFolder')}
+                    onClick={() => void fileActions.revealMessagePath?.(path)}>
+                    <ArrowSquareOutIcon size={14} aria-hidden />
+                  </IconButton>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

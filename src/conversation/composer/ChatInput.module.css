@@ -52,7 +52,21 @@
     background 180ms ease;
   box-shadow:
     var(--shadow-xs),
-    0 12px 36px color-mix(in srgb, var(--foreground) 6%, transparent);
+    0 6px 22px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.root:has(.textarea:focus):not(.dragActive) {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--primary) 7%, transparent),
+    0 6px 22px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root .fileChip {
+    transition: none;
+  }
 }
 
 .root.dragActive {
@@ -254,7 +268,7 @@
 
 .filePreview {
   padding-inline: var(--chat-input-content-pad-x);
-  padding-top: 10px;
+  padding-top: 8px;
   padding-bottom: 0;
 }
 
@@ -341,25 +355,42 @@ button.attachmentRemove svg:not([class*="size-"]) {
 
 .fileChip {
   @apply relative flex min-w-0;
-  max-width: min(220px, 100%);
+  width: fit-content;
+  max-width: min(16rem, 100%);
   border-radius: var(--ui-radius-chip);
   background: transparent;
-  border: 1px solid var(--border);
-  transition:
-    background 140ms ease,
-    border-color 140ms ease;
+  transition: background 140ms ease;
 }
 
 .fileChipContent {
   @apply flex min-w-0 flex-1 items-center gap-2 bg-transparent text-left;
   padding-inline: var(--ui-space-control-x-sm) max(var(--ui-space-control-x-sm), 20px);
-  padding-block: 6px;
+  padding-block: 4px;
   border: 0;
   border-radius: inherit;
 }
 
 button.fileChipContent {
   cursor: pointer;
+}
+
+.fileChip:has(.fileReveal) {
+  align-items: center;
+  padding-inline-end: 21px;
+}
+
+.fileChip:has(.fileReveal) .fileChipContent {
+  padding-inline-end: 2px;
+}
+
+.fileReveal {
+  flex: none;
+  color: var(--foreground-secondary);
+}
+
+.fileChip > button.attachmentRemove {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
 }
 
 .fileChip:hover {
@@ -383,7 +414,8 @@ button.fileChipContent {
 
 .fileChipName {
   @apply block truncate text-foreground;
-  font-size: var(--ui-font-body-sm);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .fileChipSize {
@@ -698,7 +730,7 @@ button.fileChipContent {
   padding-top: 10px;
   padding-bottom: 0;
   font-size: var(--ui-font-body);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--ui-line-relaxed);
 }
 
@@ -761,7 +793,7 @@ button.fileChipContent {
   padding-bottom: 0;
   color: var(--muted-foreground);
   font-size: var(--ui-font-body);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--ui-line-relaxed);
   white-space: pre-wrap;
   overflow: hidden;
@@ -827,7 +859,7 @@ button.fileChipContent {
 }
 
 .toolbar {
-  @apply flex items-center justify-between gap-3;
+  @apply flex items-center justify-between gap-2;
   padding-inline: var(--chat-input-content-pad-x);
   padding-bottom: 8px;
   position: relative;

@@ -441,7 +441,11 @@ export function buildMessageRenderSegments(
     flushPendingSegments()
     if (segment.block.type === 'media-generation') {
       const previous = messageSegments.at(-1)
-      if (previous?.kind === 'media-gallery' && previous.blocks[0]?.kind === segment.block.kind)
+      if (
+        previous?.kind === 'media-gallery' &&
+        previous.blocks[0]?.kind === segment.block.kind &&
+        previous.blocks[0]?.origin === segment.block.origin
+      )
         previous.blocks.push(segment.block)
       else messageSegments.push({ kind: 'media-gallery', key: `media:${index}`, blocks: [segment.block] })
       return

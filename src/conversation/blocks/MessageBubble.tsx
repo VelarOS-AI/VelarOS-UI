@@ -6,6 +6,7 @@ import { useConversationRenderSlots } from '../render-slots'
 import type { ChatInlineNoticeMeta, ChatInlineNoticeRuntimeSource } from '../status/chatStatus'
 
 import { AssistantMessageBubble } from './AssistantMessageBubble'
+import { useConversationBlockHooks } from './conversationBlockHooks'
 import {
   areInlineNoticesEqual,
   areRunMarkersEqual,
@@ -18,7 +19,7 @@ import { UserMessageBubble } from './UserMessageBubble'
 
 import type { ChatMessage, ConversationStepBlock, ProjectRootEntry } from '#contracts'
 import { isSystemNoticeMessage } from '#contracts'
-import { isPresent } from '#internal/runtime'
+import { isPresent, toNullable } from '#internal/runtime'
 
 interface MessageBubbleProps {
   message: ChatMessage
@@ -99,9 +100,33 @@ function MessageBubbleInner(props: MessageBubbleProps): Nullable<ReactElement> {
   })
 }
 
+function UserMessageWithFiles({ options }: { options: MessageBubbleProps }): ReactElement {
+  const { useMessageActionView } = useConversationBlockHooks()
+  const actions = useMessageActionView({
+    message: options.message,
+    sessionId: options.sessionId,
+    activeProjectRoot: toNullable(options.activeProjectRoot),
+    projectRoots: options.projectRoots ?? [],
+    onOpenProjectPath: options.onOpenProjectPath,
+  })
+  return (
+    <UserMessageBubble
+      message={options.message}
+      onRewindToMessage={options.onRewindToMessage}
+      canRewindToMessage={options.canRewindToMessage}
+      getRewindPlan={options.getRewindPlan}
+      fileActions={actions}
+    />
+  )
+}
+
 function renderMessageBubbleContent(props: MessageBubbleProps): ReactElement {
   if (isSystemNoticeMessage(props.message) && !props.message.peerOrigin)
     return <SystemNoticeMessageRow message={props.message} />
+
+  if (props.message.role === 'user' && props.onOpenProjectPath &&
+    props.message.attachments?.some((item) => item.kind === 'file' && item.path))
+    return <UserMessageWithFiles options={props} />
 
   return props.message.role === 'user' ? (
     <UserMessageBubble

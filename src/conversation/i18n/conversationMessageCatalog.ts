@@ -7,7 +7,7 @@ export const conversationZhCNMessages = {
     modelImageGroup: '工具读取的图片',
     openExternal: '在外部浏览器打开',
     pickElement: '选择页面元素',
-    screenshotGroupCount: '{count} 张',
+    screenshotGroupCount: '已查看 {count} 张图像',
   },
   chat: {
     answerQuestion: '回答',
@@ -416,7 +416,7 @@ export const conversationEnUSMessages = {
     modelImageGroup: 'Images read by tools',
     openExternal: 'Open in external browser',
     pickElement: 'Pick page element',
-    screenshotGroupCount: '{count} images',
+    screenshotGroupCount: 'Images viewed: {count}',
   },
   chat: {
     answerQuestion: 'Answer',

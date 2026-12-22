@@ -207,6 +207,7 @@ export interface StreamToolResultEffects {
 
 export type MediaGenerationBlock = {
   type: 'media-generation'
+  origin?: 'tool'
   id: string
   kind: 'image' | 'video' | 'audio'
 } & (

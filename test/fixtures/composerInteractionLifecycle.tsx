@@ -10,6 +10,7 @@ const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: 
 const fileReferenceHint = 'Use @ to reference files'
 const followUpPrompt = 'Review the existing sample'
 let selected: string[] = []
+const fileActions: string[] = []
 let fileChanges = 0
 let sends = 0
 let directSends = 0
@@ -32,7 +33,12 @@ function Harness(): React.ReactElement {
           onSend: (draft) => { sends++; submittedValue = draft?.value; if (draft?.sendWithoutGuidance) directSends++; return pendingSend },
         },
         queue: { canEnqueue: scene.running },
-        attachments: { files: scene.files, onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
+        attachments: { files: scene.files,
+          fileActions: (file) => ({
+            open: () => fileActions.push(`open:${  file.name}`),
+            reveal: () => fileActions.push(`reveal:${  file.name}`),
+          }),
+          onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
         thinkingVisibility: { value: scene.thinking, onChange: (thinking) => { scene.thinking = thinking; render() } },
         features: { voiceInput: false, mentionables: {
           available: [{ id: 'first', label: 'sample.ts', body: 'First file' }, { id: 'second', label: 'second-sample.ts', body: 'Second file' }],
@@ -159,6 +165,13 @@ Object.assign(window, {
     drag('drop', transfer)
     await settle()
     expect(!hasOverlay() && fileChanges === 1 && scene.files[0].name === 'proof.txt', 'An admitted drop must attach once and release drag state')
+    const filename = inputRoot().querySelector<HTMLElement>('[title="proof.txt"]')!
+    const chip = filename.closest('button')!
+    expect(chip.textContent === 'proof.txt', 'A file preview must not show file size metadata')
+    chip.click()
+    inputRoot().querySelector<HTMLButtonElement>('[aria-label="chat.openContainingFolder"]')!.click()
+    expect(fileActions.join(',') === 'open:proof.txt,reveal:proof.txt', 'Opening a file and locating it must be separate actions')
+    expect(scene.files.length === 1, 'Neither file action removes the attachment')
     passed.push('handler removal cancels the drag and accepted nested drops still work')
 
     document.querySelector<HTMLButtonElement>('[data-tour-id="chat-add-menu-trigger"]')!.click()

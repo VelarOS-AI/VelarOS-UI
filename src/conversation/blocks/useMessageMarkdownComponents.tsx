@@ -14,7 +14,6 @@ import {
   CodeIcon,
   EyeIcon,
   FolderIcon,
-  FolderOpenIcon,
 } from '@phosphor-icons/react'
 import { useMemoizedFn } from 'ahooks'
 import {
@@ -85,7 +84,7 @@ function MarkdownExternalOpenButton({ label, url }: { label: string; url: string
   return (
     <IconButton
       label={label}
-      size={16}
+      size={22}
       className={styles.markdownExternalOpenButton}
       onClick={(event) => {
         event.preventDefault()
@@ -566,7 +565,7 @@ function MarkdownLink({
         <IconButton
           label={fileReveal.label}
           title={fileReveal.label}
-          size={20}
+          size={22}
           variant="ghost"
           className={styles.markdownFileRevealButton}
           onClick={(event) => {
@@ -574,7 +573,7 @@ function MarkdownLink({
             void fileReveal.onReveal(linkTarget.path)
           }}
         >
-          <FolderOpenIcon size={14} aria-hidden />
+          <ArrowSquareOutIcon size={14} aria-hidden />
         </IconButton>
       </span>
     )

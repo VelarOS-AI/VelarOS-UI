@@ -91,7 +91,7 @@
 }
 
 .userBubbleInner {
-  @apply relative min-w-0 max-w-full text-[13px] text-foreground;
+  @apply relative min-w-0 max-w-full text-[14px] text-foreground;
   --expandable-content-background: var(--chat-user-bubble-bg);
   background: var(--chat-user-bubble-bg);
   border: 0;
@@ -177,11 +177,35 @@
 
 .userFileChip {
   @apply flex min-w-0 max-w-full items-center gap-2;
-  width: min(260px, 100%);
+  width: fit-content;
+  max-width: min(18rem, 100%);
   border-radius: var(--ui-radius-chip);
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--status-blue) 10%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--status-blue) 24%, transparent);
+  padding: 4px 8px;
+  background: color-mix(in srgb, var(--status-blue) 8%, var(--card));
+}
+
+.userFileChip:has(.userFileOpen) {
+  gap: 2px;
+  padding: 0 3px 0 0;
+}
+
+.userFileOpen {
+  @apply flex min-w-0 items-center gap-2;
+  padding: 4px 6px 4px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.userFileOpen:hover .userFileName {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.userFileOpen:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .userFileIcon {
@@ -189,20 +213,11 @@
   color: var(--status-blue);
 }
 
-.userFileMeta {
-  @apply min-w-0 flex-1;
-}
-
 .userFileName {
-  @apply truncate;
-  color: var(--foreground);
-  font-size: 12px;
+  @apply min-w-0 truncate text-foreground;
+  font-size: 13px;
   font-weight: 500;
-}
-
-.userFileSize {
-  color: var(--foreground-secondary);
-  font-size: 11px;
+  line-height: 18px;
 }
 
 .assistantRow {
@@ -370,22 +385,26 @@
 }
 
 .toolActivityToggle {
-  @apply inline-flex max-w-full items-center gap-1 border-0 bg-transparent px-0 py-0.5 text-left;
+  @apply inline-flex max-w-full items-center gap-1.5 border-0 bg-transparent text-left;
   appearance: none;
-  color: var(--foreground-tertiary);
+  min-height: 28px;
+  margin-inline-start: -6px;
+  padding: 4px 6px;
+  border-radius: var(--ui-radius-control-sm);
+  color: var(--foreground-secondary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 18px;
   box-shadow: none;
-  transition: color 150ms ease;
-  background-color: transparent;
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
+.toolActivityToggle[aria-expanded='true'],
 .toolActivityToggle:hover,
 .toolActivityToggle:focus-visible {
   color: var(--foreground);
-  background-color: transparent;
+  background-color: var(--background-muted);
   /* velar-button 默认 hover 会上移 1px */
   transform: none;
 }
@@ -439,7 +458,7 @@
 }
 
 .toolActivityBody {
-  @apply flex w-full min-w-0 flex-col gap-2;
+  @apply flex w-full min-w-0 flex-col gap-1.5;
   max-width: 100%;
   padding-top: 6px;
   padding-right: 2px;
@@ -558,11 +577,59 @@
   line-height: 16px;
 }
 
-.browserScreenshotStats {
-  @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap;
-  color: var(--foreground-secondary);
-  font-size: 10px;
-  line-height: 14px;
+.viewedImages {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.viewedImages .viewedImagesToggle {
+  margin: 0;
+  padding-inline: 0;
+  background: transparent;
+  color: var(--foreground-tertiary);
+}
+
+.viewedImages .viewedImagesToggle:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+
+.viewedImageStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 4px 8px;
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--border);
+}
+
+.viewedImage {
+  display: block;
+  max-width: min(100%, 15rem);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--ui-radius-control);
+  background: var(--background-muted);
+  cursor: zoom-in;
+}
+
+.viewedImage img {
+  display: block;
+  height: 80px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+}
+
+.viewedImage:hover {
+  border-color: var(--foreground-tertiary);
+}
+
+.viewedImage:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
 }
 
 .providerSourceList {
@@ -870,9 +937,8 @@
 .markdownContent {
   @apply prose prose-sm prose-neutral max-w-none overflow-hidden break-words text-[14px] leading-[1.62] text-foreground/85 prose-headings:text-foreground/90 prose-strong:text-foreground prose-code:text-foreground/80 prose-p:my-1.5 prose-headings:mt-4 prose-headings:mb-1.5 prose-pre:my-3 prose-li:my-0.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-hr:my-4;
   --markdown-content-shadow-gutter: 16px;
-  --chat-markdown-file-link-rgb: 80, 126, 175;
-  --chat-markdown-file-link: rgb(var(--chat-markdown-file-link-rgb));
-  --chat-markdown-file-link-strong: #426a94;
+  --chat-markdown-file-link: color-mix(in srgb, var(--status-blue) 72%, var(--foreground));
+  --chat-markdown-file-link-strong: color-mix(in srgb, var(--status-blue) 55%, var(--foreground));
 
   margin-inline: calc(var(--markdown-content-shadow-gutter) * -1);
   padding-inline: var(--markdown-content-shadow-gutter);
@@ -917,7 +983,7 @@
 
   & :where(p) {
     color: var(--foreground);
-    line-height: 1.62;
+    line-height: 1.7;
   }
 
   & :global(.katex) {
@@ -974,6 +1040,11 @@
 
   & :where(li) {
     padding-left: 0.15rem;
+    line-height: 1.65;
+  }
+
+  & :where(li)::marker {
+    color: var(--foreground-secondary);
   }
 
   & :where(li + li) {
@@ -1141,23 +1212,26 @@
     color: var(--chat-markdown-file-link);
     text-decoration-line: underline;
     text-decoration-skip-ink: none;
-    text-decoration-color: rgba(var(--chat-markdown-file-link-rgb), 0.28);
-    text-decoration-thickness: 2px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
   }
 
   & [data-streamdown='link'].markdownFileLink:hover,
   & [data-streamdown='link'].markdownFileLink:focus-visible {
     color: var(--chat-markdown-file-link-strong);
-    text-decoration-color: rgba(var(--chat-markdown-file-link-rgb), 0.4);
+    text-decoration-color: currentColor;
   }
 
   & [data-streamdown='inline-code'] {
-    padding: 0.08rem 0.28rem;
-    border: 1px solid var(--input);
+    padding: 0.1em 0.32em;
+    border: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    white-space: break-spaces;
     border-radius: var(--ui-radius-control-sm);
     background: var(--background-muted);
     color: var(--foreground);
-    font-size: 0.84em;
+    font-size: 0.92em;
   }
 
   & [data-streamdown='mermaid-block'],
@@ -1457,9 +1531,7 @@
     border: 1px solid color-mix(in srgb, var(--border) 83%, transparent) !important;
     border-radius: var(--ui-radius-control) !important;
     background: color-mix(in srgb, var(--card) 84%, transparent) !important;
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--card) 72%, transparent),
-      0 8px 24px color-mix(in srgb, var(--foreground) 4%, transparent);
+    box-shadow: none;
     scrollbar-width: thin;
   }
 
@@ -1568,7 +1640,7 @@
 
   & [data-streamdown='table-header-cell'],
   & [data-streamdown='table-cell'] {
-    padding: 0.58rem 0.72rem;
+    padding: 0.5rem 0.7rem;
     font-size: 0.82rem;
   }
 }
@@ -1760,6 +1832,19 @@
   vertical-align: baseline;
 }
 
+.markdownWebLinkGroup > a {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.markdownWebLinkGroup > a:focus-visible,
+.markdownFileLink:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .markdownWebLink {
   color: var(--status-blue);
   text-decoration: underline;
@@ -1774,8 +1859,8 @@
   font-weight: inherit;
   text-decoration: underline;
   text-decoration-skip-ink: none;
-  text-decoration-color: rgba(var(--chat-markdown-file-link-rgb), 0.28);
-  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -1784,21 +1869,17 @@
 .markdownFileLink:hover,
 .markdownFileLink:focus-visible {
   color: var(--chat-markdown-file-link-strong);
-  text-decoration-color: rgba(var(--chat-markdown-file-link-rgb), 0.4);
+  text-decoration-color: currentColor;
 }
 
+.markdownExternalOpenButton,
 .markdownFileRevealButton {
-  flex: none;
-  color: var(--chat-markdown-file-link);
-  vertical-align: text-bottom;
-}
-
-.markdownExternalOpenButton {
   display: inline-flex;
-  width: 16px;
-  min-width: 16px;
-  height: 16px;
-  min-height: 16px;
+  flex: none;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -1806,19 +1887,25 @@
   border-radius: var(--ui-radius-control-sm);
   color: var(--status-blue);
   vertical-align: text-bottom;
-  transform: translateY(-2px);
+  transform: none;
 }
 
+.markdownFileRevealButton {
+  color: var(--chat-markdown-file-link);
+}
+
+.markdownFileRevealButton:hover,
+.markdownFileRevealButton:focus-visible,
 .markdownExternalOpenButton:hover,
 .markdownExternalOpenButton:focus-visible {
   background: rgba(var(--status-blue-rgb), 0.1);
   color: var(--status-blue-strong);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .markdownExternalOpenIcon {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
 .markdownThinkingContent {

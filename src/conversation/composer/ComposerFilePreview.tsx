@@ -1,12 +1,16 @@
 import { memo, useMemo } from 'react'
+import { ArrowSquareOutIcon } from '@phosphor-icons/react'
 import type { ReactElement } from 'react'
 
+import { IconButton } from '@velaros-ai/ui/primitives/buttons/IconButton'
 import { FileTypeIcon } from '@velaros-ai/ui/primitives/display/FileTypeIcon'
 import { Inline } from '@velaros-ai/ui/primitives/layout/Inline'
 import { Stack } from '@velaros-ai/ui/primitives/layout/Stack'
 
+import { useConversationI18n } from '../i18n'
+
+import type { ChatInputAttachmentsControl } from './ChatInput'
 import { ChatInputImageThumb } from './ChatInputImageThumb'
-import { formatChatInputFileSize } from './chatInputUtils'
 import { ComposerAttachmentRemoveButton } from './ComposerAttachmentRemoveButton'
 
 import styles from './ChatInput.module.css'
@@ -20,7 +24,8 @@ export interface ComposerFilePreviewProps {
   onPreviewImageSubsetIndex: (imageSubsetIndex: number) => void
   /** 完整文件数组内的索引，用于移除文件。 */
   onRemoveFileAtFilesIndex: (filesIndex: number) => void
-  onOpenFile?: (file: File) => void | Promise<void>
+  onOpenFile?: ChatInputAttachmentsControl['onOpenFile']
+  fileActions?: ChatInputAttachmentsControl['fileActions']
 }
 
 interface ComposerFilePreviewEntry {
@@ -63,7 +68,9 @@ function ComposerFilePreviewInner({
   onPreviewImageSubsetIndex,
   onRemoveFileAtFilesIndex,
   onOpenFile,
+  fileActions,
 }: ComposerFilePreviewProps): Nullable<ReactElement> {
+  const { t } = useConversationI18n()
   const { imageEntries, otherEntries } = useMemo(
     () => buildComposerFilePreviewModel(files),
     [files]
@@ -86,6 +93,8 @@ function ComposerFilePreviewInner({
           />
         ))}
         {otherEntries.map(({ file, index: filesIndex }) => {
+          const actions = fileActions?.(file)
+          const open = fileActions ? actions?.open : onOpenFile && (() => onOpenFile(file))
           const content = (
             <>
               <FileTypeIcon
@@ -98,18 +107,24 @@ function ComposerFilePreviewInner({
                 <span className={styles.fileChipName} title={file.name}>
                   {file.name}
                 </span>
-                <span className={styles.fileChipSize}>{formatChatInputFileSize(file.size)}</span>
               </span>
             </>
           )
           return (
             <div key={`${file.name}-${filesIndex}-${file.size}`} className={styles.fileChip}>
-              {onOpenFile ? (
-                <button type="button" className={styles.fileChipContent} onClick={() => onOpenFile(file)}>
+              {open ? (
+                <button type="button" className={styles.fileChipContent} onClick={open}>
                   {content}
                 </button>
               ) : (
                 <div className={styles.fileChipContent}>{content}</div>
+              )}
+              {actions && (
+                <IconButton variant="ghost" size={22} className={styles.fileReveal}
+                  label={t('chat.openContainingFolder')} title={t('chat.openContainingFolder')}
+                  onClick={actions.reveal}>
+                  <ArrowSquareOutIcon size={14} aria-hidden />
+                </IconButton>
               )}
               <ComposerAttachmentRemoveButton
                 label={removeFileLabel}

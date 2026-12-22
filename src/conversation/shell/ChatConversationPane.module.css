@@ -7,8 +7,7 @@
   @apply relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card;
   --chat-column-max-width: 48rem;
   isolation: isolate;
-  will-change: opacity;
-  animation: session-pane-enter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: session-pane-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chatPaneSide {
@@ -19,7 +18,7 @@
 .conversationBody {
   @apply relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden;
   container-name: chat-conversation-body;
-  container-type: inline-size;
+  container-type: size;
 }
 
 .messageList {
@@ -57,6 +56,17 @@
   height: var(--velar-scroll-clamp-guard, 0px);
   overflow-anchor: none;
   pointer-events: none;
+}
+
+/* 窄栏的导航横排在输入区上方，正文到这里就结束，表格和链接不会被操作区遮住。 */
+@container chat-conversation-body (max-width: 54rem) or (max-height: 28rem) {
+  .messageList {
+    margin-bottom: min(var(--chat-input-dock-height, 0px), max(0px, 100cqh - 6rem));
+  }
+
+  .messageListInner {
+    padding-bottom: 0.75rem;
+  }
 }
 
 .messageSequence {
@@ -129,8 +139,6 @@
 
 .inputDockInner {
   @apply pointer-events-none pb-5 pt-10;
-  will-change: opacity;
-  animation: session-input-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 
 .inputDockSurface {
@@ -143,7 +151,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .chatPane,
-  .inputDockInner,
   .thinkingDot,
   .thinkingText p {
     animation: none;
@@ -184,15 +191,6 @@
 
   50% {
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--foreground-tertiary) 0%, transparent);
-    opacity: 1;
-  }
-}
-
-@keyframes session-input-enter {
-  from {
-    opacity: 0;
-  }
-  to {
     opacity: 1;
   }
 }

@@ -118,6 +118,7 @@ export interface ChatInputAttachmentsControl {
   files: File[]
   onFilesChange?: (files: File[]) => void
   onOpenFile?: (file: File) => void | Promise<void>
+  fileActions?: (file: File) => { open(): void; reveal(): void } | undefined
 }
 
 export interface ChatInputQueueControl {
@@ -328,7 +329,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     },
     [onSend]
   )
-  const { files, onFilesChange, onOpenFile } = control.attachments
+  const { files, onFilesChange, onOpenFile, fileActions } = control.attachments
   const {
     queuedDrafts = EmptyQueuedDrafts,
     canEnqueue = false,
@@ -1121,6 +1122,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
                 onPreviewImageSubsetIndex={setPreviewOpenIndex}
                 onRemoveFileAtFilesIndex={handleRemoveFile}
                 onOpenFile={onOpenFile}
+                fileActions={fileActions}
               />
             </div>
           )
