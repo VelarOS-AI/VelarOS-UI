@@ -388,6 +388,28 @@ button.fileChipContent {
   color: var(--foreground-secondary);
 }
 
+@media (hover: hover) {
+  .fileChip > button.fileReveal {
+    position: absolute;
+    inset-inline-end: -14px;
+    top: calc(50% - 9px);
+    z-index: 1;
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fileChip:is(:hover, :has(:focus-visible)) > button.fileReveal {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .fileChip:has(.fileReveal) > button.attachmentRemove {
+    inset-inline-end: 4px;
+  }
+}
+
 .fileChip > button.attachmentRemove {
   inset-block-start: 50%;
   transform: translateY(-50%);

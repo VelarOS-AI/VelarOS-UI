@@ -168,8 +168,18 @@ Object.assign(window, {
     const filename = inputRoot().querySelector<HTMLElement>('[title="proof.txt"]')!
     const chip = filename.closest('button')!
     expect(chip.textContent === 'proof.txt', 'A file preview must not show file size metadata')
+    const reveal = inputRoot().querySelector<HTMLButtonElement>('[aria-label="chat.openContainingFolder"]')!
+    if (matchMedia('(hover: hover)').matches) {
+      const width = chip.parentElement!.getBoundingClientRect().width
+      expect(getComputedStyle(reveal).position === 'absolute', 'The folder button must not reserve layout space')
+      expect(getComputedStyle(reveal).pointerEvents === 'none', 'The hidden folder button must not intercept clicks')
+      reveal.focus()
+      expect(getComputedStyle(reveal).pointerEvents === 'auto', 'Keyboard focus must expose the folder action')
+      expect(chip.parentElement!.getBoundingClientRect().width === width, 'Focusing the action must not resize the file chip')
+      reveal.blur()
+    }
     chip.click()
-    inputRoot().querySelector<HTMLButtonElement>('[aria-label="chat.openContainingFolder"]')!.click()
+    reveal.click()
     expect(fileActions.join(',') === 'open:proof.txt,reveal:proof.txt', 'Opening a file and locating it must be separate actions')
     expect(scene.files.length === 1, 'Neither file action removes the attachment')
     passed.push('handler removal cancels the drag and accepted nested drops still work')

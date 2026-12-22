@@ -129,7 +129,7 @@ function UserAttachmentGalleryInner({
                   </button>
                 ) : content}
                 {path && fileActions?.revealMessagePath && (
-                  <IconButton variant="ghost" size={22} label={t('chat.openContainingFolder')}
+                  <IconButton variant="ghost" size={20} className={styles.userFileReveal} label={t('chat.openContainingFolder')}
                     title={t('chat.openContainingFolder')}
                     onClick={() => void fileActions.revealMessagePath?.(path)}>
                     <ArrowSquareOutIcon size={14} aria-hidden />

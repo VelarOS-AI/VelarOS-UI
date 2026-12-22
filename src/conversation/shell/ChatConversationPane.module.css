@@ -37,7 +37,7 @@
   @apply flex flex-col pt-6;
   /* 宿主的会话节奏可覆盖两种形态；未覆盖时保留主区与侧区各自的密度。 */
   gap: var(--chat-message-gap, var(--ui-space-5));
-  padding-bottom: max(11rem, calc(var(--chat-input-dock-height, 0px) + 0.75rem));
+  padding-bottom: max(11rem, calc(var(--chat-input-dock-height, 0px) + 3.25rem));
 }
 
 .messageListInnerSide {
@@ -45,7 +45,7 @@
      pane edge instead of creating a horizontal overflow range. */
   @apply pt-4;
   gap: var(--chat-message-gap, var(--ui-space-3));
-  padding-bottom: max(9rem, calc(var(--chat-input-dock-height, 0px) + 0.75rem));
+  padding-bottom: max(9rem, calc(var(--chat-input-dock-height, 0px) + 2.75rem));
 }
 
 /*
@@ -58,7 +58,7 @@
   pointer-events: none;
 }
 
-/* 窄栏的导航横排在输入区上方，正文到这里就结束，表格和链接不会被操作区遮住。 */
+/* 窄栏正文滚动到输入框上沿。导航悬浮于正文上，不参与停靠区的高度测量。 */
 @container chat-conversation-body (max-width: 54rem) or (max-height: 28rem) {
   .messageList {
     margin-bottom: min(var(--chat-input-dock-height, 0px), max(0px, 100cqh - 6rem));
@@ -138,7 +138,7 @@
 }
 
 .inputDockInner {
-  @apply pointer-events-none pb-5 pt-10;
+  @apply pointer-events-none pb-5;
 }
 
 .inputDockSurface {
@@ -146,7 +146,7 @@
 }
 
 .inputDockInnerSide {
-  @apply pb-3 pt-8;
+  @apply pb-3;
 }
 
 @media (prefers-reduced-motion: reduce) {

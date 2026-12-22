@@ -441,16 +441,21 @@ void describe('Platform-owned chat scroll navigator structure', () => {
     assert.ok(sectionNavigationIndex > previousBranchIndex)
   })
 
-  void test('keeps the narrow navigator inset instead of collapsing over content', () => {
+  void test('floats the narrow navigator over messages without a dedicated row', () => {
     const stylesheet = readFileSync(
       new URL('../src/conversation/shell/ChatScrollNavigator.module.css', import.meta.url),
       'utf8'
     )
+    const pane = readFileSync(
+      new URL('../src/conversation/shell/ChatConversationPane.module.css', import.meta.url),
+      'utf8'
+    )
+    assert.match(stylesheet, /\.root\s*\{[^}]*absolute/u)
     assert.match(
       stylesheet,
-      /@media\s*\(max-width:\s*980px\)\s*\{\s*\.root\s*\{[^}]*right:\s*16px;/s
+      /@container chat-conversation-body [^{]+\{\s*\.root\s*\{[^}]*bottom:[^;]*var\(--chat-input-dock-height, 0px\) \+ 4px[^}]*flex-direction: row;/u
     )
-    assert.equal(stylesheet.includes('@container chat-conversation-body'), false)
+    assert.doesNotMatch(pane, /\.inputDockInner(?:Side)?\s*\{[^}]*(?:pt-\d|padding-top:)/u)
     assert.equal(stylesheet.includes('--scroll-navigator-collapsed-opacity'), false)
   })
 

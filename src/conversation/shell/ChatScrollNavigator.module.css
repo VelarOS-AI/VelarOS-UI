@@ -77,12 +77,12 @@
   background: var(--primary);
 }
 
-/* 分栏后右侧没有悬浮空间，使用输入框顶部已预留的间隙，避免挡住发送键。 */
+/* 分栏时贴着输入框上沿悬浮，正文可在按钮后面滚动。 */
 @container chat-conversation-body (max-width: 54rem) or (max-height: 28rem) {
   .root {
     top: auto;
     right: 50%;
-    bottom: clamp(4px, var(--chat-input-dock-height, 0px) - 36px, 100% - 36px);
+    bottom: clamp(4px, var(--chat-input-dock-height, 0px) + 4px, 100% - 36px);
     transform: translateX(50%);
     flex-direction: row;
     gap: 4px;

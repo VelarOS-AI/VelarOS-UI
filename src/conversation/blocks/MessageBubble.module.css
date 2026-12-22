@@ -176,7 +176,7 @@
 }
 
 .userFileChip {
-  @apply flex min-w-0 max-w-full items-center gap-2;
+  @apply relative flex min-w-0 max-w-full items-center gap-2;
   width: fit-content;
   max-width: min(18rem, 100%);
   border-radius: var(--ui-radius-chip);
@@ -199,8 +199,7 @@
 }
 
 .userFileOpen:hover .userFileName {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--status-blue);
 }
 
 .userFileOpen:focus-visible {
@@ -1210,16 +1209,12 @@
 
   & [data-streamdown='link'].markdownFileLink {
     color: var(--chat-markdown-file-link);
-    text-decoration-line: underline;
-    text-decoration-skip-ink: none;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    text-decoration-thickness: 1px;
+    text-decoration: none;
   }
 
   & [data-streamdown='link'].markdownFileLink:hover,
   & [data-streamdown='link'].markdownFileLink:focus-visible {
     color: var(--chat-markdown-file-link-strong);
-    text-decoration-color: currentColor;
   }
 
   & [data-streamdown='inline-code'] {
@@ -1825,6 +1820,7 @@
 }
 
 .markdownWebLinkGroup {
+  position: relative;
   display: inline-flex;
   max-width: 100%;
   align-items: baseline;
@@ -1857,11 +1853,7 @@
 .markdownFileLink {
   color: var(--chat-markdown-file-link);
   font-weight: inherit;
-  text-decoration: underline;
-  text-decoration-skip-ink: none;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  text-decoration: none;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -1869,7 +1861,7 @@
 .markdownFileLink:hover,
 .markdownFileLink:focus-visible {
   color: var(--chat-markdown-file-link-strong);
-  text-decoration-color: currentColor;
+  text-decoration: none;
 }
 
 .markdownExternalOpenButton,
@@ -1901,6 +1893,49 @@
   background: rgba(var(--status-blue-rgb), 0.1);
   color: var(--status-blue-strong);
   transform: none;
+}
+
+/* 文件名保留完整点击范围。浮动按钮贴住末尾，跨到按钮时保持悬停。 */
+@media (hover: hover) {
+  .userFileChip > button.userFileReveal,
+  .markdownWebLinkGroup > button.markdownFileRevealButton {
+    position: absolute;
+    inset-inline-end: -14px;
+    top: calc(50% - 10px);
+    z-index: 1;
+    background: var(--card);
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 上浮到文件名右上角，不压住紧跟着的标点；首行也给按钮留出绘制范围。 */
+  .markdownContent:has(.markdownFileRevealButton) {
+    overflow: clip;
+    overflow-clip-margin: var(--markdown-content-shadow-gutter);
+  }
+
+  .markdownWebLinkGroup > button.markdownFileRevealButton {
+    inset-inline-end: -8px;
+    top: -16px;
+    border-radius: 50%;
+  }
+
+  /* 从文件名斜向移到按钮时保持命中，不扩大按钮本身的点击区。 */
+  .markdownWebLinkGroup:has(.markdownFileRevealButton):hover::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 14px;
+    clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  }
+
+  .userFileChip:is(:hover, :has(:focus-visible)) > button.userFileReveal,
+  .markdownWebLinkGroup:is(:hover, :has(:focus-visible)) > button.markdownFileRevealButton {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .markdownExternalOpenIcon {

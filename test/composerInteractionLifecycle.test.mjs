@@ -28,6 +28,9 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false, offscreen: true } });
   try {
     await win.loadFile(${JSON.stringify(join(output, 'bundle/index.html'))});
+    // Exercise :focus-visible in an offscreen window without taking system focus.
+    win.webContents.debugger.attach('1.3');
+    await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
     const result = await win.webContents.executeJavaScript('runComposerInteractionRegression().catch(error => ({ error: error.stack }))');
     if (result.error) throw Error(result.error);
     console.log('COMPOSER_INTERACTION_PASS ' + JSON.stringify(result));

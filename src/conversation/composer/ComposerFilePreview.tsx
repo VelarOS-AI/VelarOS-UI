@@ -120,7 +120,7 @@ function ComposerFilePreviewInner({
                 <div className={styles.fileChipContent}>{content}</div>
               )}
               {actions && (
-                <IconButton variant="ghost" size={22} className={styles.fileReveal}
+                <IconButton variant="ghost" size={18} className={styles.fileReveal}
                   label={t('chat.openContainingFolder')} title={t('chat.openContainingFolder')}
                   onClick={actions.reveal}>
                   <ArrowSquareOutIcon size={14} aria-hidden />

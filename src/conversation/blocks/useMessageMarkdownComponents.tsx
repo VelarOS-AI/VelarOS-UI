@@ -565,7 +565,7 @@ function MarkdownLink({
         <IconButton
           label={fileReveal.label}
           title={fileReveal.label}
-          size={22}
+          size={20}
           variant="ghost"
           className={styles.markdownFileRevealButton}
           onClick={(event) => {
