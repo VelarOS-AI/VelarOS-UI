@@ -2606,6 +2606,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "name": "ComposerFilePreview.onOpenFile",
       "description": "Auto-generated from TypeScript props.",
       "type": "((file: File) => void | Promise<void>)"
+    },
+    {
+      "name": "ComposerFilePreview.fileActions",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "((file: File) => { open(): void; reveal(): void; })"
     }
   ],
   ComposerMentionMenu: [
@@ -5489,26 +5494,6 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "name": "ToolDisclosureCard.showCaret",
       "description": "Auto-generated from TypeScript props.",
       "type": "boolean"
-    }
-  ],
-  ToolModelImageCard: [
-    {
-      "name": "ToolModelImageCard.image",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "ToolModelImage",
-      "recommended": "Required"
-    },
-    {
-      "name": "ToolModelImageCard.index",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "number",
-      "recommended": "Required"
-    },
-    {
-      "name": "ToolModelImageCard.onOpen",
-      "description": "Auto-generated from TypeScript props.",
-      "type": "(index: number) => void",
-      "recommended": "Required"
     }
   ],
   ToolResultSummaryList: [

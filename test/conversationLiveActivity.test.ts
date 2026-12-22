@@ -4,8 +4,8 @@ import type { ChatMessage, ContentBlock, ScriptExecutionBlock } from '../src/con
 import { conversationMessagesByLocale } from '../src/conversation/i18n/conversationMessageCatalog'
 import type { ConversationTranslator } from '../src/conversation/i18n/conversationTranslator'
 import {
-  getChatInlineNoticeMeta,
   type ChatStatusRuntime,
+  getChatInlineNoticeMeta,
 } from '../src/conversation/status/chatStatus'
 import { readConversationLiveActivity } from '../src/conversation/status/readConversationLiveActivity'
 const translator: ConversationTranslator = {
