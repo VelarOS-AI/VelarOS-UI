@@ -74,6 +74,24 @@ void describe('explicit Markdown link protocols', () => {
     assert.match(markup, /报告<\/a><button[^>]+aria-label="Show in folder"/u)
     assert.equal(markup.match(/aria-label="Show in folder"/gu)?.length, 1)
   })
+  void test('web and file links share presentation with distinct sibling actions', () => {
+    for (const streaming of [false, true]) {
+      const html = renderToStaticMarkup(createElement(
+        MessageFileRevealContext.Provider,
+        { value: { label: 'Show in folder', onReveal: () => {} } },
+        createElement(MarkdownProbe, { streaming, text: '[报告](/tmp/report.txt) [网页](https://example.com/docs)' })
+      ))
+      const links = Array.from(html.matchAll(/<a\b([^>]*)>(.*?)<\/a><button\b([^>]*)>/gu))
+      assert.equal(links.length, 2)
+      for (const [, attributes, content] of links) {
+        assert.match(attributes, /data-streamdown="link"/u)
+        assert.match(content, /<svg\b/u)
+      }
+      assert.match(links[0][3], /aria-label="Show in folder"/u)
+      assert.doesNotMatch(links[1][3], /aria-label="Show in folder"/u)
+      assert.match(links[1][1], /href="https:\/\/example\.com\/docs"/u)
+    }
+  })
   void test('inline code, plain paths and relative links have no file-opening behavior', () => {
     for (const source of ['D:/work/a.ts', '`D:/work/a.ts`', '`/tmp/a.ts`', '`file:///tmp/a.ts`', '[代码](src/a.ts)'])
       assert.doesNotMatch(render(source), /<a\b/u, source)

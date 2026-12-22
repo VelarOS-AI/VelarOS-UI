@@ -936,8 +936,8 @@
 .markdownContent {
   @apply prose prose-sm prose-neutral max-w-none overflow-hidden break-words text-[14px] leading-[1.62] text-foreground/85 prose-headings:text-foreground/90 prose-strong:text-foreground prose-code:text-foreground/80 prose-p:my-1.5 prose-headings:mt-4 prose-headings:mb-1.5 prose-pre:my-3 prose-li:my-0.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-hr:my-4;
   --markdown-content-shadow-gutter: 16px;
-  --chat-markdown-file-link: color-mix(in srgb, var(--status-blue) 72%, var(--foreground));
-  --chat-markdown-file-link-strong: color-mix(in srgb, var(--status-blue) 55%, var(--foreground));
+  --chat-markdown-resource-link: color-mix(in srgb, var(--status-blue) 72%, var(--foreground));
+  --chat-markdown-resource-link-strong: color-mix(in srgb, var(--status-blue) 55%, var(--foreground));
 
   margin-inline: calc(var(--markdown-content-shadow-gutter) * -1);
   padding-inline: var(--markdown-content-shadow-gutter);
@@ -1207,14 +1207,14 @@
     text-underline-offset: 2px;
   }
 
-  & [data-streamdown='link'].markdownFileLink {
-    color: var(--chat-markdown-file-link);
+  & [data-streamdown='link'].markdownResourceLink {
+    color: var(--chat-markdown-resource-link);
     text-decoration: none;
   }
 
-  & [data-streamdown='link'].markdownFileLink:hover,
-  & [data-streamdown='link'].markdownFileLink:focus-visible {
-    color: var(--chat-markdown-file-link-strong);
+  & [data-streamdown='link'].markdownResourceLink:hover,
+  & [data-streamdown='link'].markdownResourceLink:focus-visible {
+    color: var(--chat-markdown-resource-link-strong);
   }
 
   & [data-streamdown='inline-code'] {
@@ -1819,7 +1819,7 @@
   @apply min-w-0 overflow-hidden text-ellipsis text-[11px] leading-4 text-muted-foreground;
 }
 
-.markdownWebLinkGroup {
+.markdownLinkGroup {
   position: relative;
   display: inline-flex;
   max-width: 100%;
@@ -1828,14 +1828,14 @@
   vertical-align: baseline;
 }
 
-.markdownWebLinkGroup > a {
+.markdownLinkGroup > a {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.markdownWebLinkGroup > a:focus-visible,
-.markdownFileLink:focus-visible {
+.markdownLinkGroup > a:focus-visible,
+.markdownResourceLink:focus-visible {
   border-radius: 3px;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -1850,55 +1850,39 @@
   cursor: pointer;
 }
 
-.markdownFileLink {
-  color: var(--chat-markdown-file-link);
+.markdownResourceLink {
+  color: var(--chat-markdown-resource-link);
   font-weight: inherit;
   text-decoration: none;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.markdownFileLink:hover,
-.markdownFileLink:focus-visible {
-  color: var(--chat-markdown-file-link-strong);
+.markdownResourceLink:hover,
+.markdownResourceLink:focus-visible {
+  color: var(--chat-markdown-resource-link-strong);
   text-decoration: none;
 }
 
-.markdownExternalOpenButton,
-.markdownFileRevealButton {
-  display: inline-flex;
+.markdownLinkAction {
   flex: none;
-  width: 22px;
-  min-width: 22px;
-  height: 22px;
-  min-height: 22px;
-  align-items: center;
-  justify-content: center;
   padding: 0;
-  border: 0;
-  border-radius: var(--ui-radius-control-sm);
-  color: var(--status-blue);
+  color: var(--chat-markdown-resource-link);
   vertical-align: text-bottom;
   transform: none;
 }
 
-.markdownFileRevealButton {
-  color: var(--chat-markdown-file-link);
-}
-
-.markdownFileRevealButton:hover,
-.markdownFileRevealButton:focus-visible,
-.markdownExternalOpenButton:hover,
-.markdownExternalOpenButton:focus-visible {
+.markdownLinkAction:hover,
+.markdownLinkAction:focus-visible {
   background: rgba(var(--status-blue-rgb), 0.1);
   color: var(--status-blue-strong);
   transform: none;
 }
 
-/* 文件名保留完整点击范围。浮动按钮贴住末尾，跨到按钮时保持悬停。 */
+/* 链接保留完整点击范围。浮动按钮贴住末尾，跨到按钮时保持悬停。 */
 @media (hover: hover) {
   .userFileChip > button.userFileReveal,
-  .markdownWebLinkGroup > button.markdownFileRevealButton {
+  .markdownLinkGroup > button.markdownLinkAction {
     position: absolute;
     inset-inline-end: -14px;
     top: calc(50% - 10px);
@@ -1909,20 +1893,20 @@
     pointer-events: none;
   }
 
-  /* 上浮到文件名右上角，不压住紧跟着的标点；首行也给按钮留出绘制范围。 */
-  .markdownContent:has(.markdownFileRevealButton) {
+  /* 上浮到链接右上角，不压住紧跟着的标点；首行也给按钮留出绘制范围。 */
+  .markdownContent:has(.markdownLinkAction) {
     overflow: clip;
     overflow-clip-margin: var(--markdown-content-shadow-gutter);
   }
 
-  .markdownWebLinkGroup > button.markdownFileRevealButton {
+  .markdownLinkGroup > button.markdownLinkAction {
     inset-inline-end: -8px;
     top: -16px;
     border-radius: 50%;
   }
 
-  /* 从文件名斜向移到按钮时保持命中，不扩大按钮本身的点击区。 */
-  .markdownWebLinkGroup:has(.markdownFileRevealButton):hover::before {
+  /* 从链接斜向移到按钮时保持命中，不扩大按钮本身的点击区。 */
+  .markdownLinkGroup:has(.markdownLinkAction):hover::before {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -1932,15 +1916,10 @@
   }
 
   .userFileChip:is(:hover, :has(:focus-visible)) > button.userFileReveal,
-  .markdownWebLinkGroup:is(:hover, :has(:focus-visible)) > button.markdownFileRevealButton {
+  .markdownLinkGroup:is(:hover, :has(:focus-visible)) > button.markdownLinkAction {
     opacity: 1;
     pointer-events: auto;
   }
-}
-
-.markdownExternalOpenIcon {
-  width: 14px;
-  height: 14px;
 }
 
 .markdownThinkingContent {
@@ -2073,7 +2052,7 @@
   }
 }
 
-.markdownFileIcon {
+.markdownLinkIcon {
   display: inline;
   vertical-align: text-bottom;
 }

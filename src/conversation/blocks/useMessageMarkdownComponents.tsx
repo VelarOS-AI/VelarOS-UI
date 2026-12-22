@@ -14,6 +14,7 @@ import {
   CodeIcon,
   EyeIcon,
   FolderIcon,
+  GlobeIcon,
 } from '@phosphor-icons/react'
 import { useMemoizedFn } from 'ahooks'
 import {
@@ -80,20 +81,33 @@ function isPrimaryPointerClick(event: React.MouseEvent<HTMLElement>): boolean {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-function MarkdownExternalOpenButton({ label, url }: { label: string; url: string }): ReactElement {
+function MarkdownLinkGroup({
+  children,
+  label,
+  onAction,
+}: {
+  children: ReactElement
+  label: string
+  onAction: () => void | Promise<void>
+}): ReactElement {
   return (
-    <IconButton
-      label={label}
-      size={22}
-      className={styles.markdownExternalOpenButton}
-      onClick={(event) => {
-        event.preventDefault()
-        event.stopPropagation()
-        openUrlInExternalBrowser(url)
-      }}
-    >
-      <ArrowSquareOutIcon className={styles.markdownExternalOpenIcon} aria-hidden />
-    </IconButton>
+    <span className={styles.markdownLinkGroup}>
+      {children}
+      <IconButton
+        label={label}
+        title={label}
+        size={20}
+        variant="ghost"
+        className={styles.markdownLinkAction}
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void onAction()
+        }}
+      >
+        <ArrowSquareOutIcon size={14} aria-hidden />
+      </IconButton>
+    </span>
   )
 }
 
@@ -535,7 +549,7 @@ function MarkdownLink({
     const fileLink = (
       <Link
         href={linkTarget.uri}
-        className={styles.markdownFileLink}
+        className={styles.markdownResourceLink}
         data-streamdown="link"
         data-tour-id="chat-result-link"
         {...props}
@@ -550,9 +564,9 @@ function MarkdownLink({
         onAuxClick={(event) => event.preventDefault()}
       >
         {linkTarget.path.endsWith('/') ? (
-          <FolderIcon aria-hidden size={14} className={styles.markdownFileIcon} />
+          <FolderIcon aria-hidden size={14} className={styles.markdownLinkIcon} />
         ) : (
-          <FileTypeIcon fileName={linkTarget.path} aria-hidden size={14} className={styles.markdownFileIcon} />
+          <FileTypeIcon fileName={linkTarget.path} aria-hidden size={14} className={styles.markdownLinkIcon} />
         )}{' '}
         {props.children}
       </Link>
@@ -560,22 +574,9 @@ function MarkdownLink({
     if (!fileReveal) return fileLink
 
     return (
-      <span className={styles.markdownWebLinkGroup}>
+      <MarkdownLinkGroup label={fileReveal.label} onAction={() => fileReveal.onReveal(linkTarget.path)}>
         {fileLink}
-        <IconButton
-          label={fileReveal.label}
-          title={fileReveal.label}
-          size={20}
-          variant="ghost"
-          className={styles.markdownFileRevealButton}
-          onClick={(event) => {
-            event.stopPropagation()
-            void fileReveal.onReveal(linkTarget.path)
-          }}
-        >
-          <ArrowSquareOutIcon size={14} aria-hidden />
-        </IconButton>
-      </span>
+      </MarkdownLinkGroup>
     )
   }
 
@@ -583,10 +584,11 @@ function MarkdownLink({
 
   if (linkTarget.kind === 'web')
     return (
-      <span className={styles.markdownWebLinkGroup}>
+      <MarkdownLinkGroup label={externalOpenLabel} onAction={() => openUrlInExternalBrowser(linkTarget.url)}>
         <Link
           href={linkTarget.url}
-          className={styles.markdownWebLink}
+          className={styles.markdownResourceLink}
+          data-streamdown="link"
           data-tour-id="chat-result-link"
           {...props}
           title={linkTarget.url}
@@ -600,9 +602,11 @@ function MarkdownLink({
             event.preventDefault()
             void openBrowserLink?.(linkTarget.url)
           }}
-        />
-        <MarkdownExternalOpenButton label={externalOpenLabel} url={linkTarget.url} />
-      </span>
+        >
+          <GlobeIcon size={14} className={styles.markdownLinkIcon} aria-hidden />{' '}
+          {props.children}
+        </Link>
+      </MarkdownLinkGroup>
     )
 
   return (
