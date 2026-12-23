@@ -127,3 +127,40 @@ test('empty thinking between real steps does not remove or split execution recor
     expect(segments[0].blocks).toEqual([script])
   }
 })
+
+test('interleaved image reads and operations stay in one activity group', () => {
+  const blocks: ContentBlock[] = Array.from({ length: 3 }, (_, index) => [
+    { ...script, id: `step-${index}` },
+    {
+      type: 'media-generation' as const,
+      origin: 'tool' as const,
+      kind: 'image' as const,
+      status: 'ready' as const,
+      id: `image-${index}`,
+      src: `image-${index}.png`,
+    },
+  ]).flat()
+  const segments = buildMessageRenderSegments(buildToolRenderSegments(blocks))
+  expect(segments).toHaveLength(1)
+  expect(segments[0].kind).toBe('activity-group')
+  if (segments[0].kind === 'activity-group') {
+    expect(segments[0].segments.map(({ block }) => block)).toEqual(blocks)
+    expect(segments[0].blocks).toHaveLength(3)
+  }
+})
+
+test('late screenshots remain processed while final text and generated media stay visible', () => {
+  const segments = buildMessageRenderSegments(buildToolRenderSegments([
+    script,
+    { type: 'media-generation', id: 'generated', kind: 'image', status: 'ready', src: 'output.png' },
+    text('最终结果', 'answer'),
+    { type: 'media-generation', origin: 'tool', id: 'viewed', kind: 'image', status: 'ready', src: 'screen.png' },
+  ]))
+  const partition = partitionProcessedActivitySummarySegments(
+    segments,
+    getProcessedActivitySummaryBoundaryIndex(segments, { allowTrailingActivity: true })
+  )
+  expect(partition.processedSegments).toEqual([segments[0], segments[3]])
+  expect(partition.outsideSegments).toEqual([segments[1]])
+  expect(partition.trailingSegments).toEqual([segments[2]])
+})

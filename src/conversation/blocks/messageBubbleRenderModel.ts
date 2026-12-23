@@ -285,7 +285,7 @@ export function hasVisibleSegmentContent(segment: ToolRenderSegment): boolean {
 export function shouldRenderSegmentOutsideProcessedActivityDisclosure(
   segment: MessageRenderSegment
 ): boolean {
-  if (segment.kind === 'media-gallery') return true
+  if (segment.kind === 'media-gallery') return !segment.blocks.every(isViewedImageBlock)
   if (segment.kind !== 'segment') return false
 
   const { block } = segment.segment
@@ -293,8 +293,9 @@ export function shouldRenderSegmentOutsideProcessedActivityDisclosure(
     case 'tool-call':
       return isToolActivitySummaryExcludedToolCall(block)
     case 'widget':
-    case 'media-generation':
       return true
+    case 'media-generation':
+      return !isViewedImageBlock(block)
     default:
       return false
   }
@@ -322,7 +323,7 @@ export function partitionProcessedActivitySummarySegments(
   const hasDeferredActivity =
     summaryBoundaryIndex >= 0 &&
     segments.slice(boundary).some(
-      (segment) => messageSegmentIsThinking(segment) || messageSegmentIsSettledInteraction(segment)
+      (segment) => messageRenderSegmentIsTrailingActivity(segment) || messageSegmentIsSettledInteraction(segment)
     )
   const activityStart = hasActivityBeforeAnswer || hasDeferredActivity ? 0 : boundary
   for (let index = 0; index < boundary; index += 1) {
@@ -346,11 +347,11 @@ export function partitionProcessedActivitySummarySegments(
     const segment = segments[index]
     if (!segment) continue
 
-    // 续答或块合并有时会把思考过程与交互回执延后到最终正文之后。
+    // 续答或块合并有时会把工具、读图、思考过程与交互回执延后到最终正文之后。
     // 完成态下将这些执行记录归入唯一的「已处理」分组，正文和成品卡仍留在外面。
     if (
       summaryBoundaryIndex >= 0 &&
-      (messageSegmentIsThinking(segment) || messageSegmentIsSettledInteraction(segment))
+      (messageRenderSegmentIsTrailingActivity(segment) || messageSegmentIsSettledInteraction(segment))
     ) {
       processedSegments.push(segment)
       continue
@@ -403,6 +404,13 @@ function getGroupedToolBlock(
   return block.type === 'tool-call' && !isExcludedToolCall(block) ? block : null
 }
 
+/** 工具读取的图像属于执行记录，不是交付给用户的生成图片。 */
+export function isViewedImageBlock(
+  block: ContentBlock
+): block is MediaGenerationBlock & { origin: 'tool'; kind: 'image' } {
+  return block.type === 'media-generation' && block.origin === 'tool' && block.kind === 'image'
+}
+
 export function buildMessageRenderSegments(
   segments: ToolRenderSegment[],
   options: MessageRenderSegmentOptions = {}
@@ -432,7 +440,7 @@ export function buildMessageRenderSegments(
 
     const toolBlock = getGroupedToolBlock(segment, isExcludedToolCall)
 
-    if (toolBlock || segment.block.type === 'thinking') {
+    if (toolBlock || segment.block.type === 'thinking' || isViewedImageBlock(segment.block)) {
       pendingSegments.push(segment)
       if (toolBlock) pendingBlocks.push(toolBlock)
       return
@@ -495,7 +503,8 @@ function messageRenderSegmentHasVisibleContent(segment: MessageRenderSegment): b
 
 function messageRenderSegmentIsTrailingActivity(segment: MessageRenderSegment): boolean {
   return (
-    (segment.kind === 'activity-group' && !isEmpty(segment.blocks)) ||
+    segment.kind === 'activity-group' ||
+    (segment.kind === 'media-gallery' && segment.blocks.every(isViewedImageBlock)) ||
     messageSegmentIsThinking(segment)
   )
 }
@@ -517,8 +526,8 @@ export function getProcessedActivitySummaryBoundaryIndex(
       break
     }
 
-    // 越过延后的思考块与交互回执寻找最终正文，后续 partition 将它们收进「已处理」。
-    // 普通尾部工具活动仍沿用显式开关。
+    // 越过延后的执行回执寻找最终正文，后续 partition 将它们收进「已处理」。
+    // 工具和读图活动由完成态调用方显式允许。
     if (
       messageSegmentIsThinking(segment) ||
       messageSegmentIsSettledInteraction(segment) ||

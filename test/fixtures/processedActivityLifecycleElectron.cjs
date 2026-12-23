@@ -183,6 +183,28 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(process.env.VELAROS_UI_PROOF_DIR, 'parent-child-dom.json'), JSON.stringify(results.projectedThread, null, 2))
       fs.writeFileSync(path.join(process.env.VELAROS_UI_PROOF_DIR, 'parent-child.png'), (await window.webContents.capturePage()).toPNG())
     }
+    results.viewedImages = []
+    for (const completed of [false, true]) {
+      await run(`processedActivityProof.renderViewedImages(${completed})`)
+      await run('processedActivityProof.flushFrames()')
+      const readImages = `({
+        groups: document.querySelectorAll('[data-slot="tool-activity-disclosure"]').length,
+        galleries: document.querySelectorAll('[data-slot="viewed-images"]').length,
+        thumbnails: document.querySelectorAll('[data-slot="viewed-images"] img').length,
+        text: document.getElementById('root').textContent
+      })`
+      const collapsed = await run(readImages)
+      await run('processedActivityProof.toggle()')
+      if (completed) await run('processedActivityProof.toggle(1)')
+      const expanded = await run(readImages)
+      await run(`document.querySelector('[data-slot="viewed-images"] > button').click()`)
+      await run('processedActivityProof.flushFrames()')
+      const images = await run(readImages)
+      await run(`document.querySelector('[data-slot="viewed-images"] img').closest('button').click()`)
+      await run('processedActivityProof.flushFrames()')
+      const preview = await run(`!!document.querySelector('[role="dialog"]')`)
+      results.viewedImages.push({ completed, collapsed, expanded, images, preview })
+    }
     fs.writeFileSync(path.join(directory, 'report.json'), JSON.stringify(results, null, 2))
   } catch (error) {
     console.error(error)

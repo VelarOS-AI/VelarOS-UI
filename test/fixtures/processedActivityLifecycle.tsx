@@ -169,6 +169,34 @@ function renderSteps(revision = 0, settled = false, withText = false): void {
   renderMessage({ id: 'live-tools', role: 'assistant', timestamp: 1, blocks }, !settled)
 }
 
+function renderViewedImages(completed = true): void {
+  const src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+  const blocks: ContentBlock[] = []
+  for (let index = 0; index < 3; index += 1) {
+    blocks.push(
+      {
+        type: 'script-execution', id: `image-step-${index}`, kind: 'execute',
+        title: `操作 ${index + 1}`, status: 'succeeded', source: '',
+        sourceTruncated: false, calls: [], durationMs: 10,
+      },
+      {
+        type: 'media-generation', origin: 'tool', id: `viewed-${index}`,
+        kind: 'image', status: 'ready', src,
+      }
+    )
+  }
+  blocks.push({
+    type: 'tool-call', toolCallId: 'legacy-image', toolName: 'image:read',
+    args: { path: 'screen.png' }, isRunning: false,
+    modelImage: { mediaType: 'image/png', data: src.split(',')[1] },
+  })
+  blocks.push({ type: 'text', text: '最终结果保留在外面' })
+  renderMessage({
+    id: completed ? 'viewed-images-completed' : 'viewed-images-live',
+    role: 'assistant', timestamp: 1, blocks,
+  }, !completed, completed)
+}
+
 function readSteps(): {
   expanded: string | null
   label: string
@@ -384,6 +412,7 @@ Object.assign(window, {
     renderPeerOrigin,
     renderProjectedThread,
     renderSteps,
+    renderViewedImages,
     renderThinking,
     readThinking,
     toggleThinking: (): void => {

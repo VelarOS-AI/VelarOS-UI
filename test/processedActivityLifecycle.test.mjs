@@ -64,6 +64,18 @@ void test(
       })
       assert.equal(code, 0, errors)
       const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'))
+      for (const entry of report.viewedImages) {
+        assert.equal(entry.collapsed.groups, 1)
+        assert.equal(entry.collapsed.galleries, 0)
+        assert.equal(entry.collapsed.thumbnails, 0)
+        assert.match(entry.collapsed.text, /最终结果保留在外面/)
+        assert.equal(entry.expanded.groups, entry.completed ? 2 : 1)
+        assert.equal(entry.expanded.galleries, 1)
+        assert.equal(entry.expanded.thumbnails, 0)
+        assert.match(entry.expanded.text, /已查看 4 张图像/)
+        assert.equal(entry.images.thumbnails, 4)
+        assert.equal(entry.preview, true)
+      }
       assert.equal(report.emptyGuidanceGroups, 0)
       for (const entry of report.guidanceRegression) {
         assert.equal(entry.groups, 1)

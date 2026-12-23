@@ -8,6 +8,8 @@ import { useConversationI18n } from '../i18n'
 import { AutoScrollSuspendEventName } from '../react-hooks/scrollBehavior'
 import { useImagePreviewDialogMessages } from '../react-hooks/useImagePreviewDialogMessages'
 
+import { isViewedImageBlock } from './messageBubbleRenderModel'
+
 import styles from './MessageBubble.module.css'
 
 import type { ContentBlock, ToolCallBlock as ToolCallBlockType } from '#contracts'
@@ -70,14 +72,24 @@ function readToolModelImage(block: ToolCallBlockType): Nullable<ToolModelImage> 
   }
 }
 
-function collectToolModelImages(blocks: ContentBlock[]): ToolModelImage[] {
-  const images: ToolModelImage[] = []
+function collectToolModelImages(blocks: ContentBlock[]): ImagePreviewItem[] {
+  const images: ImagePreviewItem[] = []
 
   for (const block of blocks) {
+    if (isViewedImageBlock(block) && block.status === 'ready') {
+      images.push({ id: block.id, src: block.src, alt: '' })
+      continue
+    }
     if (block.type !== 'tool-call') continue
 
     const image = readToolModelImage(block)
-    if (image) images.push(image)
+    if (image) images.push({
+      id: image.id,
+      src: buildModelImageSrc(image),
+      alt: image.title,
+      title: image.title,
+      description: image.description,
+    })
   }
 
   return images
@@ -85,6 +97,7 @@ function collectToolModelImages(blocks: ContentBlock[]): ToolModelImage[] {
 
 export function hasVisibleToolModelImages(blocks: ContentBlock[]): boolean {
   for (const block of blocks) {
+    if (isViewedImageBlock(block) && block.status === 'ready') return true
     if (block.type !== 'tool-call') continue
     if (readToolModelImage(block)) return true
   }
@@ -97,13 +110,7 @@ export const ToolModelImageGroup = memo(function ToolModelImageGroup({
 }: {
   blocks: ContentBlock[]
 }): Nullable<ReactElement> {
-  const items = useMemo(() => collectToolModelImages(blocks).map((image) => ({
-    id: image.id,
-    src: buildModelImageSrc(image),
-    alt: image.title,
-    title: image.title,
-    description: image.description,
-  })), [blocks])
+  const items = useMemo(() => collectToolModelImages(blocks), [blocks])
 
   return isEmpty(items) ? null : <ViewedImages items={items} />
 })
@@ -111,7 +118,7 @@ export const ToolModelImageGroup = memo(function ToolModelImageGroup({
 export function ViewedImages({ items }: { items: ImagePreviewItem[] }): ReactElement {
   const { t } = useConversationI18n()
   const imagePreviewMessages = useImagePreviewDialogMessages()
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const [previewOpenIndex, setPreviewOpenIndex] = useState<Nullable<number>>(null)
 
   useEffect(() => {
@@ -123,6 +130,7 @@ export function ViewedImages({ items }: { items: ImagePreviewItem[] }): ReactEle
 
   return (
     <section
+      data-slot="viewed-images"
       className={styles.viewedImages}
       aria-label={t('browser.modelImageGroup')}
     >

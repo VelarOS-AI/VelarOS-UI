@@ -41,10 +41,6 @@ import {
   shouldShowAssistantGeneratedArtifacts,
 } from './messageBubbleRenderModel'
 import type { RunCostEstimate } from './messageCostEstimate'
-import {
-  hasVisibleToolModelImages,
-  ToolModelImageGroup,
-} from './ToolModelImageGroup'
 import { MessageFileRevealContext } from './useMessageMarkdownComponents'
 
 import styles from './MessageBubble.module.css'
@@ -203,10 +199,6 @@ export function AssistantMessageBubble({
     showThinkingProcess,
     showToolDetails,
   ])
-  const hasToolModelImageGroup = useMemo(
-    () => hasVisibleToolModelImages(visibleBlocks),
-    [visibleBlocks]
-  )
   const hasProviderArtifactGroup = useMemo(
     () => hasVisibleAssistantProviderArtifacts(visibleBlocks),
     [visibleBlocks]
@@ -214,10 +206,6 @@ export function AssistantMessageBubble({
   const slots = useConversationRenderSlots()
   const messageArtifactActivityTrailingElement = useMemo(() => {
     const elements: ReactElement[] = []
-
-    if (hasToolModelImageGroup) {
-      elements.push(<ToolModelImageGroup key="tool-model-images" blocks={visibleBlocks} />)
-    }
 
     if (hasProviderArtifactGroup) {
       elements.push(
@@ -232,7 +220,6 @@ export function AssistantMessageBubble({
     return isEmpty(elements) ? null : <>{elements}</>
   }, [
     hasProviderArtifactGroup,
-    hasToolModelImageGroup,
     onOpenBrowserLink,
     visibleBlocks,
   ])
