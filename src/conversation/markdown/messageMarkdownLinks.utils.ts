@@ -30,7 +30,9 @@ export function resolveMessageMarkdownHrefTarget(href: string): MessageMarkdownH
     const decoded = decodeURIComponent(url.pathname)
     if (/\p{Cc}/u.test(decoded)) return text
     const path = /^\/[A-Za-z]:\//u.test(decoded) ? decoded.slice(1) : decoded
-    return { kind: 'file', uri: url.href, path, ...(focusLine ? { focusLine } : {}) }
+    const target: Extract<MessageMarkdownHrefTarget, { kind: 'file' }> = { kind: 'file', uri: url.href, path }
+    if (focusLine) target.focusLine = focusLine
+    return target
   } catch {
     // arch-guard:silent-catch-ok 非法 UTF-8 转义明确降级为文本，不能让坏链接中断整个回答渲染。
     return text

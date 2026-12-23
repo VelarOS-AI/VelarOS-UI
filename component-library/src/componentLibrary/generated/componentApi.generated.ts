@@ -1239,7 +1239,7 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
     {
       "name": "ChatConversationPane.onOpenProjectPath",
       "description": "Auto-generated from TypeScript props.",
-      "type": "((path: string) => unknown)"
+      "type": "((path: string, focusLine?: number) => unknown)"
     },
     {
       "name": "ChatConversationPane.onReviewFileChanges",
@@ -1801,7 +1801,7 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
     {
       "name": "ChatTranscript.onOpenProjectPath",
       "description": "Auto-generated from TypeScript props.",
-      "type": "((path: string) => unknown)"
+      "type": "((path: string, focusLine?: number) => unknown)"
     },
     {
       "name": "ChatTranscript.onReviewFileChanges",
@@ -4255,7 +4255,7 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
     {
       "name": "MessageBubble.onOpenProjectPath",
       "description": "Auto-generated from TypeScript props.",
-      "type": "((path: string) => unknown)"
+      "type": "((path: string, focusLine?: number) => unknown)"
     },
     {
       "name": "MessageBubble.onReviewFileChanges",
@@ -4362,7 +4362,7 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
     {
       "name": "MessageContentBlock.onOpenProjectPath",
       "description": "Auto-generated from TypeScript props.",
-      "type": "((path: string) => unknown)"
+      "type": "((path: string, focusLine?: number) => unknown)"
     },
     {
       "name": "MessageContentBlock.onTranslateThinkingBlock",
