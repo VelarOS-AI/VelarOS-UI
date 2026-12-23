@@ -43,6 +43,25 @@ void describe('explicit Markdown link protocols', () => {
       assert.equal(result.kind === 'file' && result.path, path)
     }
   })
+  void test('source line fragments survive Markdown normalization and encoded hashes stay in the filename', () => {
+    for (const [href, path, focusLine] of [
+      ['/tmp/main.c#L54', '/tmp/main.c', 54],
+      ['file:///tmp/main.c#L54-L55', '/tmp/main.c', 54],
+      ['C:/work/a%23b.c#L2', 'C:/work/a#b.c', 2],
+      ['/tmp/main.c%23L54', '/tmp/main.c#L54', undefined],
+    ] as const) {
+      const target = resolveMessageMarkdownHrefTarget(href)
+      assert.equal(target.kind, 'file')
+      if (target.kind !== 'file') continue
+      assert.equal(target.path, path)
+      assert.equal(target.focusLine, focusLine)
+      assert.deepEqual(resolveMessageMarkdownHrefTarget(target.uri), target)
+    }
+    for (const streaming of [true, false])
+      assert.match(render('[板端 `main.c` 第 54、55 行](/tmp/main.c#L54)', streaming), /href="file:\/\/\/tmp\/main\.c#L54"/u)
+    for (const fragment of ['#L0', '#L1-L0', '#L54-L2', '#L9999999999999999999', '#bad#L54'])
+      assert.equal(resolveMessageMarkdownHrefTarget(`file:///tmp/main.c${fragment}`).kind, 'text')
+  })
   void test('paths, unsupported schemes and invalid local URIs stay text', () => {
     for (const href of ['src/app.ts', '~/app.ts', 'C:app.ts', '//server/share', '\\\\server\\share', 'x://host/path', 'file:relative',
       'file://server/share/a', 'file:////server/share/a', 'file:///tmp/a%2fb', 'file:///tmp/a%5cb', 'file:///tmp/%00',

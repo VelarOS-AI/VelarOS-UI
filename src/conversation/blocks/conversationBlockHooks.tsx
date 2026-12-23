@@ -23,7 +23,7 @@ import type { ChatMessage, ProjectRootEntry } from '#contracts'
 export interface ConversationMessageActionOptions {
   activeProjectRoot: Nullable<string>
   message: ChatMessage
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
   sessionId: string
   projectRoots: ProjectRootEntry[]
 }

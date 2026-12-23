@@ -71,7 +71,7 @@ type MessageContentBlockRenderContext = {
   blockIndex?: number;
   formatPathForDisplay?: (path: string) => string;
   onOpenBrowserLink?: (url: string) => void | Promise<void>;
-  onOpenProjectPath?: (path: string) => unknown;
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown;
   onTranslateThinkingBlock?: (request: {
     messageId: string;
     blockIndex: number;
@@ -102,7 +102,7 @@ interface MessageContentBlockProps {
   blockIndex?: number;
   formatPathForDisplay?: (path: string) => string;
   onOpenBrowserLink?: (url: string) => void | Promise<void>;
-  onOpenProjectPath?: (path: string) => unknown;
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown;
   onTranslateThinkingBlock?: (request: {
     messageId: string;
     blockIndex: number;
@@ -245,7 +245,7 @@ function DeferredMessageMarkdownBlock({
   tailMarker?: LooseOptional<SettledRunMarker>;
   formatPathForDisplay?: (path: string) => string;
   onOpenBrowserLink?: (url: string) => void | Promise<void>;
-  onOpenProjectPath?: (path: string) => unknown;
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown;
 }): ReactElement {
   const richRendererReady = useAfterFirstPaint();
   const fallback = <PlainTextBlockFallback block={block} tailMarker={tailMarker} />;

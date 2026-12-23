@@ -128,7 +128,7 @@ export interface MessageMarkdownRuntime {
   isStreaming: boolean
   externalOpenLabel: string
   openBrowserLink: Nullable<(url: string) => void | Promise<void>>
-  openProjectPath: Nullable<(path: string) => unknown>
+  openProjectPath: Nullable<(path: string, focusLine?: number) => unknown>
   expansionScope: Nullable<string>
 }
 
@@ -559,7 +559,7 @@ function MarkdownLink({
           if (event.defaultPrevented) return
 
           event.preventDefault()
-          void openProjectPath(linkTarget.path)
+          void openProjectPath(linkTarget.path, linkTarget.focusLine)
         }}
         onAuxClick={(event) => event.preventDefault()}
       >
@@ -676,7 +676,7 @@ export function MessageMarkdownRuntimeProvider({
 
 export function useMessageMarkdownComponents(
   onOpenBrowserLink?: (url: string) => void | Promise<void>,
-  onOpenProjectPath?: (path: string) => unknown,
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown,
   externalOpenLabel = DefaultExternalOpenLabel,
   options?: {
     isStreaming?: boolean
@@ -691,7 +691,7 @@ export function useMessageMarkdownComponents(
   const hasBrowserLink = !!onOpenBrowserLink
   const hasProjectPath = !!onOpenProjectPath
   const openBrowserLink = useMemoizedFn((url: string) => onOpenBrowserLink?.(url))
-  const openProjectPath = useMemoizedFn((path: string) => onOpenProjectPath?.(path))
+  const openProjectPath = useMemoizedFn((path: string, focusLine?: number) => onOpenProjectPath?.(path, focusLine))
 
   const runtime = useMemo<MessageMarkdownRuntime>(
     () => ({

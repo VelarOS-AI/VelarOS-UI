@@ -107,7 +107,7 @@ export interface ChatConversationPaneProps {
   onOpenFileChange?: (entry: FileChangeSummaryListEntry) => void | Promise<void>
   selectedWorkerThreadId?: LooseOptional<string>
   onOpenWorkerThread?: (threadId: string) => void
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
   onReviewFileChanges?: (entries: FileChangeSummaryListEntry[]) => void | Promise<void>
   /** 交互卡上的回答（提问、表单、确认、危险命令、登录墙、能力申请）；不给时交互卡只读。 */
   onAnswerInteraction?: AnswerInteraction

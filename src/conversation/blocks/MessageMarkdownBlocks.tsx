@@ -563,7 +563,7 @@ function MessageMarkdownBlockInner({
   tailMarker?: LooseOptional<SettledRunMarker>
   formatPathForDisplay?: (path: string) => string
   onOpenBrowserLink?: (url: string) => void | Promise<void>
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
 }): Nullable<ReactElement> {
   const { t } = useConversationI18n()
   const markdownContentRef = useRef<HTMLDivElement>(null)
@@ -627,7 +627,7 @@ function StreamingTextBlockInner({
   tailMarker?: LooseOptional<SettledRunMarker>
   formatPathForDisplay?: (path: string) => string
   onOpenBrowserLink?: (url: string) => void | Promise<void>
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
 }): Nullable<ReactElement> {
   const { t } = useConversationI18n()
   const markdownContentRef = useRef<HTMLDivElement>(null)

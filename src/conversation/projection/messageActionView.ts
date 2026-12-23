@@ -38,6 +38,6 @@ export interface MessageActionView {
   actionRows: ConversationMessageActionRow[]
   formatPathForDisplay: (path: string) => string
   hasActionItems: boolean
-  openPathInLight: (path: string) => Promise<void>
+  openPathInLight: (path: string, focusLine?: number) => Promise<void>
   revealMessagePath?: (path: string) => void | Promise<void>
 }

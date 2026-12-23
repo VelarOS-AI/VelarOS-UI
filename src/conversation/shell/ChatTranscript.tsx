@@ -100,7 +100,7 @@ export interface ChatTranscriptProps {
   renderAfterStep?: (block: ConversationStepBlock) => Nullable<ReactNode>
   onOpenBrowserLink?: (url: string) => void | Promise<void>
   onOpenFileChange?: (entry: FileChangeSummaryListEntry) => void | Promise<void>
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
   onReviewFileChanges?: (entries: FileChangeSummaryListEntry[]) => void | Promise<void>
   onRewindToMessage?: (messageId: string, options?: { restoreFiles?: boolean }) => Promise<void>
   onTranslateThinkingBlock?: (request: {

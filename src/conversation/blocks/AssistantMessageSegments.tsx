@@ -230,7 +230,7 @@ function AssistantMessageSegmentsInner({
   getBlockIndex?: (block: ContentBlock) => number | undefined
   formatPathForDisplay?: (path: string) => string
   onOpenBrowserLink?: (url: string) => void | Promise<void>
-  onOpenProjectPath?: (path: string) => unknown
+  onOpenProjectPath?: (path: string, focusLine?: number) => unknown
   onTranslateThinkingBlock?: (request: {
     messageId: string
     blockIndex: number
