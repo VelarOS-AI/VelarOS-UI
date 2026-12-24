@@ -94,7 +94,9 @@ bun run check                          # 构建、类型、lint、测试与全�
 正式打包与临时归档核验均经过 `scripts/release/pack-release-package.mjs`：
 它从已构建文件建立独立发布清单，移除 `overrides`、`resolutions`、`devDependencies`、
 `scripts` 和 `packageManager`，保留运行依赖、peer、exports 等公共合同，不修改开发仓清单。
-底层仍复用 `scripts/release/safe-package-pack.mjs` 的路径和进程保护。
+底层仍复用 `@velaros-ai/engineering/packagePack` 的路径和进程保护。
+工程检查使用固定发行版 `@velaros-ai/engineering`，与 Platform 共用模块归属检查和安全打包器，与 ADE、Desktop 共用检查引擎。UI 只从固定提交的 arch-guard 载入额外的语言规则，重叠项使用公共引擎的实现。`bun run check:code-style` 对当前启用的规则执行零错误检查。
+
 临时打包核验使用 `bun run check:package-pack`。
 
 **本机给兄弟仓用。** 消费方只按 `package.json#exports` 读编译后的 `dist/`,不引源码。在本仓根执行一次 `bun link`,

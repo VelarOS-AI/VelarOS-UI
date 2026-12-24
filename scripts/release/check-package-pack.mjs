@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { packReleasePackage } from './pack-release-package.mjs'
-import { runGuardedCommand } from './safe-package-pack.mjs'
+import { runGuardedCommand } from '@velaros-ai/engineering/packagePack'
 
 // 仓根就是 @velaros-ai/ui 包：临时打一个 tarball，核对包清单与 README 在里面。
 const packageDirectory = path.resolve(import.meta.dirname, '../..')

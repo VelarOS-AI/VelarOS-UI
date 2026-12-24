@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { safePackPackage } from './safe-package-pack.mjs'
+import { safePackPackage } from '@velaros-ai/engineering/packagePack'
 
 export async function packReleasePackage({ packageDirectory, ...options }) {
   const sourceRoot = await realpath(packageDirectory)

@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url'
 const repositoryRoot = path.resolve(import.meta.dirname, '../..')
 const currentFile = fileURLToPath(import.meta.url)
 const allowedFiles = new Set([
-  path.join(repositoryRoot, 'scripts', 'release', 'safe-package-pack.mjs'),
   path.join(repositoryRoot, 'scripts', 'release', 'safe-package-pack.test.mjs'),
   path.join(repositoryRoot, 'scripts', 'model', 'checks', 'packageConsumerRunner.test.mjs'),
 ])

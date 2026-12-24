@@ -5,9 +5,8 @@ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } fro
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { pathToFileURL } from 'node:url'
 
-import { safePackPackage, windowsTaskkillArguments } from './safe-package-pack.mjs'
+import { safePackPackage, windowsTaskkillArguments } from '@velaros-ai/engineering/packagePack'
 
 const fakeBunSource = `#!/bin/sh
 if [ "$SAFE_PACK_FAKE_MODE" = "hang" ]; then
@@ -134,7 +133,7 @@ async function startHangingPackRunner(
 ) {
   const { binDirectory } = await installFakeBun(t, fixtureRoot, 'hang')
   registerProcessGroupCleanup(t, pidFile)
-  const moduleUrl = pathToFileURL(path.join(import.meta.dirname, 'safe-package-pack.mjs')).href
+  const moduleUrl = import.meta.resolve('@velaros-ai/engineering/packagePack')
   const runnerSource = `
     import { safePackPackage } from ${JSON.stringify(moduleUrl)}
     const packing = safePackPackage({

@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path'
 import { build } from 'vite'
 
 /** 在隔离的隐藏 Chromium 中运行真实组件场景，结束后回收进程与专属临时目录。 */
-export async function runBrowserScene(fixture, functionName) {
+export async function runBrowserScene(fixture, functionName, { emulateFocus = false } = {}) {
   const root = resolve(import.meta.dirname, '../..')
   const temporaryRoot = resolve(tmpdir())
   const output = await mkdtemp(join(temporaryRoot, 'velaros-ui-browser-'))
@@ -33,6 +33,12 @@ app.whenReady().then(async () => {
   win.webContents.on('console-message', event => console.error(event.message));
   try {
     await win.loadFile(${JSON.stringify(join(output, 'bundle/index.html'))});
+    if (${JSON.stringify(emulateFocus)}) {
+      win.webContents.debugger.attach()
+      await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+      await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', windowsVirtualKeyCode: 9 })
+      await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', windowsVirtualKeyCode: 9 })
+    }
     const result = await win.webContents.executeJavaScript(${JSON.stringify(`${functionName}().catch(error => ({ error: error.stack }))`)});
     if (result.error) throw Error(result.error);
     console.log('BROWSER_SCENE_PASS ' + JSON.stringify(result)); win.destroy(); app.exit(0);

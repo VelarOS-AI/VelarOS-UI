@@ -506,6 +506,7 @@
     "type-fest": "^4.41.0"
   },
   "devDependencies": {
+    "@velaros-ai/engineering": "https://github.com/VelarOS-AI/VelarOS-Platform/releases/download/engineering%401.1.0/velaros-ai-engineering-1.1.0.tgz",
     "@eslint/js": "^9.39.5",
     "@tailwindcss/node": "^4.3.3",
     "@tailwindcss/typography": "^0.5.20",
@@ -563,9 +564,9 @@
     "check:package-pack": "node scripts/release/check-package-pack.mjs",
     "check:package-pack-boundary": "node scripts/release/check-package-pack-boundary.mjs",
     "check:package-pack-safety": "bun run check:package-pack-boundary && node --test scripts/release/safe-package-pack.test.mjs",
-    "check:code-style": "arch-guard verify",
-    "check:code-style:report": "arch-guard run --no-baseline",
-    "check:code-style:fix": "arch-guard run --fix --no-baseline"
+    "check:code-style": "velaros-guard verify",
+    "check:code-style:report": "velaros-guard run --no-baseline",
+    "check:code-style:fix": "velaros-guard run --fix --no-baseline"
   },
   "repository": {
     "type": "git",

@@ -1,36 +1,22 @@
-import { defineConfig, definePlugin } from '@velaros-ai/arch-guard'
+import * as engine from '@velaros-ai/engineering/guard'
 import {
   codeStyleChecks,
   createCodeStyleDefaults,
-} from '@velaros-ai/arch-guard/checks/code-style'
+} from '@velaros-ai/engineering/guard/checks/code-style'
+import { codeStyleConfig } from '@velaros-ai/engineering/archGuard'
+import { codeStyleChecks as extendedChecks } from '@velaros-ai/arch-guard/checks/code-style'
 
-/**
- * VelarOS UI 仓库的 arch-guard 配置入口。
- *
- * 只安装公开 `code-style/*` 语言级规则集（37 条）。Platform 的领域架构约束由仓内
- * `check:*-arch` 脚本负责，覆盖关系见 `docs/gate-coverage-matrix.md`。
- *
- * **零基线策略**：语言级错误必须在源码中修复；本仓不提交 arch-guard baseline，
- * 也不通过新增豁免掩盖违规。
- *
- * arch-guard 依赖固定到公开 GitHub 仓库的完整提交，确保本地贡献者不需要私有 registry 凭据，
- * 同时避免可变标签改变 CI 判据。
- *
- * 常用命令：
- *   bun run check:code-style            # 门（compact 一行结论，CI / agent 友好）
- *   bun run check:code-style:report     # 逐条列出违规（显式禁用 baseline）
- *   bun run check:code-style:fix        # 尝试自动修复（改盘，慎用）
- */
+// UI 的扩展规则保留原扫描面，重叠项使用经过行为回归验证的共享实现。
+const rules = new Map(extendedChecks.map((check) => [check.id, check]))
+for (const check of codeStyleChecks) rules.set(check.id, check)
 
-/**
- * 本仓的扫描面坐标：规则本体与仓库无关，「扫哪些目录、豁免哪些文件」在这里一次声明，
- * 由 plugin defaults 扇出到全部 37 条规则。
- */
-const platformCodeStyle = definePlugin({
-  name: 'velaros-ui-code-style',
-  checks: codeStyleChecks,
-  defaults: createCodeStyleDefaults({
-    helpers: { module: '@velaros-ai/core' },
+export default codeStyleConfig(
+  engine,
+  { createCodeStyleDefaults },
+  {
+    name: 'velaros-ui-code-style',
+    checks: [...rules.values()],
+
     scope: {
       scanRoots: ['src'],
       // src 全是运行时业务代码；测试与验收目录已被下面的 excludePatterns 挡掉。
@@ -46,44 +32,8 @@ const platformCodeStyle = definePlugin({
         allowFiles: ['src/html-artifacts/utils/runtime-guards.ts'],
       },
       'code-style/forbid-console': {
-        allowFiles: [
-          'src/conversation/internal/runtime.ts',
-        ],
+        allowFiles: ['src/conversation/internal/runtime.ts'],
       },
     },
-  }),
-})
-
-export default defineConfig({
-  plugins: [platformCodeStyle],
-  rules: {
-    // 团队语言门：默认 warning 拦不住新增，本仓钉成 error；源码必须保持零错误。
-    // 公开 API JSDoc 由规则自身按文档类型分档豁免。
-    'code-style/require-chinese-comments': { severity: 'error' },
-  },
-  files: {
-    // 只覆盖包源码；dist / test / docs / scripts 由各自的门负责。
-    roots: ['src'],
-    extensions: ['.ts', '.tsx'],
-    excludePatterns: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/build/**',
-      '**/coverage/**',
-      '**/*.d.ts',
-      '**/*.generated.*',
-      '**/generated/**',
-      '**/fixtures/**',
-      '**/fixture/**',
-      '**/mocks/**',
-      '**/test/**',
-      '**/tests/**',
-      // 模块验收测试（人的领地，见 docs/architecture/module-ownership.md）与 test/ 同档，不套运行时规则。
-      '**/spec/**',
-      '**/__tests__/**',
-      '**/examples/**',
-      '**/scripts/**',
-      '**/probes/**',
-    ],
-  },
-})
+  }
+)
