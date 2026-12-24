@@ -268,3 +268,9 @@ Desktop 与 Workbench 都使用 `readConversationLiveActivity`；宿主只传入
 活动切换沿用状态栏的 900ms 最短展示时间，但只保留最新待显示文案，不播放积压历史。会话、运行、状态、阶段或重试次数变化会清空旧队列。计时仍按运行起点统计，不因活动标题变化重置。
 
 行为测试在 `test/conversationLiveActivity.test.ts`；隐藏 Chromium 的实际更新测试在 `test/liveStatusLifecycle.test.ts`。本机缺少 UI 仓 Electron 时，可用 `VELAROS_UI_ELECTRON_PATH` 指向已安装的 Electron。
+
+## 目标卡与实时输出
+
+宿主在 `goal-lifecycle` 槽中渲染 `@velaros-ai/ui/conversation/cards/GoalDockCard`，提供本地化的 `labels` 和原有的 `onAction`、`onContinue`。动作顺序由 `model.actions` 决定，`busy` 期间按钮不接受点击。
+
+从 `@velaros-ai/ui/conversation/stream` 导入 `createScriptLiveOutputStore`。每个独立渲染环境创建一个实例，投影到达时调用 `apply({ id, text })`，脚本卡用 `useScriptLiveOutput(id)` 订阅。空字符串清除预览，相同内容不会重复通知。终端在主题切换时重新调用 `terminalColorReader(element)`，使用所在窗口的 CSS 变量和宿主配置的回退色。`terminalPalette` 的选区透明度范围为 0 到 1。

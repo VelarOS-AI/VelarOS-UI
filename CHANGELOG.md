@@ -4,6 +4,11 @@
 [Semantic Versioning](https://semver.org/)。门面包背 semver 承诺（§12「门面收口」）；内部原子演化
 不进本记录。记录起点为 `@velaros-ai/ui` 公开门面与组件库成型。
 
+## [1.1.33] - 2026-12-24
+
+- 新增 `./conversation/cards/GoalDockCard`，宿主传入翻译和动作。忙碌时禁用按钮。
+- `./conversation/stream` 支持按卡片订阅脚本输出，从终端所在文档读取字体和配色。
+
 ## [1.1.4] - 2026-11-22
 
 - 聊天正文的本机文件链接支持独立的文件夹定位按钮，由宿主处理。

@@ -696,7 +696,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     ? [
         t('chat.composerNewlineShortcut'),
         ...(hasSlashOptions ? [t('chat.composerSlashShortcut')] : []),
-        ...(!hideSubmit && control.queue?.canEnqueue !== undefined
+        ...(!hideSubmit && isPresent(control.queue?.canEnqueue)
           ? [t('chat.composerDirectSendShortcut', { modifier: isMac ? 'Cmd' : 'Ctrl' })]
           : []),
       ].join(' · ')

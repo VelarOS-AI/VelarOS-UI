@@ -249,12 +249,17 @@ function signalProcessGroup(child, signal) {
   }
 }
 
-async function waitForProcessGroupExit(child, waitMs) {
+async function waitForProcessGroupExit(child, waitMs, retryKill = false) {
   const deadline = Date.now() + waitMs
   while (processGroupExists(child)) {
     const remainingMs = deadline - Date.now()
     if (remainingMs <= 0) return false
     await delay(Math.min(processPollMs, remainingMs))
+    // A concurrent fork can miss the first group signal. Retry only while this
+    // detached POSIX group still exists and within the original deadline.
+    if (retryKill && process.platform !== 'win32' && processGroupExists(child)) {
+      signalProcessGroup(child, 'SIGKILL')
+    }
   }
   return true
 }
@@ -264,7 +269,7 @@ async function terminateProcessGroup(child) {
   if (await waitForProcessGroupExit(child, terminationGraceMs)) return { forced: false }
 
   signalProcessGroup(child, 'SIGKILL')
-  if (!(await waitForProcessGroupExit(child, killConfirmationMs))) {
+  if (!(await waitForProcessGroupExit(child, killConfirmationMs, true))) {
     throw new Error(`Bun process group ${child.pid} remained alive after SIGKILL`)
   }
   return { forced: true }

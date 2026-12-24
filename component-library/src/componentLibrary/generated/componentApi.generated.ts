@@ -3558,6 +3558,38 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "defaultValue": "'start'"
     }
   ],
+  GoalDockCard: [
+    {
+      "name": "GoalDockCard.model",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "GoalDockViewModel",
+      "recommended": "Required"
+    },
+    {
+      "name": "GoalDockCard.busy",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "boolean",
+      "defaultValue": "false"
+    },
+    {
+      "name": "GoalDockCard.labels",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "Record<\"title\" | \"continue\" | \"remove\" | \"pause\", string>",
+      "recommended": "Required"
+    },
+    {
+      "name": "GoalDockCard.onAction",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "(action: \"pause\" | \"remove\") => unknown",
+      "recommended": "Required"
+    },
+    {
+      "name": "GoalDockCard.onContinue",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "() => void | Promise<void>",
+      "recommended": "Required"
+    }
+  ],
   Grid: [
     {
       "name": "Grid.columns",

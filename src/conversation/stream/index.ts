@@ -10,6 +10,7 @@ export {
   classifyChatStreamStateKind,
   shouldApplyStreamEventImmediately,
 } from './chatStreamPacer'
+export { createScriptLiveOutputStore } from './scriptLiveOutput'
 export type {
   ResolveStreamPaceBudgetOptions,
   StreamPaceBacklog,
@@ -24,3 +25,4 @@ export {
   resolveStreamPaceBudget,
   resolveStreamPaceTargetRate,
 } from './streamPaceBudget'
+export { terminalColorReader, terminalFontFamily, terminalPalette } from './terminalTheme'
