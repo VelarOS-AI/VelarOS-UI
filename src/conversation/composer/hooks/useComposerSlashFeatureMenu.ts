@@ -7,6 +7,14 @@ import { isEmpty, isNotNull, isNull } from '#internal/runtime'
 
 export const NoSlashFeatureHighlightIndex = -1
 
+export interface ComposerSlashCommand extends ChatInputFeatureOption {
+  slashCommand: string
+  active: boolean
+  onSelect: () => void
+}
+
+type SlashMenuOption = ChatInputFeatureOption | ComposerSlashCommand
+
 /** 输入值是否处于斜杠调用形态：以 / 开头的单行短查询。 */
 export function isSlashFeatureQuery(value: string): boolean {
   return value.startsWith('/') && !value.includes('\n') && value.length <= 64
@@ -17,10 +25,10 @@ function normalizeSlashFeatureSearchText(value: string): string {
 }
 
 /** 按命令、能力 ID、名称和描述搜索，优先显示与查询完全匹配的短命令。 */
-export function filterSlashFeatureOptions(
-  features: readonly ChatInputFeatureOption[],
+export function filterSlashFeatureOptions<T extends SlashMenuOption>(
+  features: readonly T[],
   query: string
-): ChatInputFeatureOption[] {
+): T[] {
   const normalized = normalizeSlashFeatureSearchText(query)
   if (!normalized) return [...features]
   const normalizedSlug = normalized.replaceAll(/\s+/gu, '-')
@@ -28,7 +36,7 @@ export function filterSlashFeatureOptions(
   return features
     .filter((feature) => {
       const id = feature.id.toLowerCase()
-      const command = feature.slashCommand ?? ''
+      const command = 'slashCommand' in feature ? feature.slashCommand : ''
       const searchableText = [id, command, feature.label, feature.description ?? '']
         .join('\n')
         .toLowerCase()
@@ -36,9 +44,11 @@ export function filterSlashFeatureOptions(
       return searchableText.includes(normalized) || id.includes(normalizedSlug) ||
         command.includes(normalizedSlug)
     })
-    .sort((first, second) =>
-      Number(second.slashCommand === normalized) - Number(first.slashCommand === normalized)
-    )
+    .sort((first, second) => {
+      const firstExact = 'slashCommand' in first && first.slashCommand === normalized
+      const secondExact = 'slashCommand' in second && second.slashCommand === normalized
+      return Number(secondExact) - Number(firstExact)
+    })
 }
 
 export function isSlashFeatureSelected(
@@ -77,12 +87,6 @@ export function resolveSlashFeatureSelectionIndex(
   return highlightedIndex
 }
 
-export interface ComposerSlashCommand extends ChatInputFeatureOption {
-  slashCommand: string
-  active: boolean
-  onSelect: () => void
-}
-
 interface UseComposerSlashFeatureMenuInput {
   value: string
   disabled: boolean
@@ -95,7 +99,7 @@ interface UseComposerSlashFeatureMenuInput {
 
 export interface UseComposerSlashFeatureMenuReturn {
   open: boolean
-  items: ChatInputFeatureOption[]
+  items: SlashMenuOption[]
   highlightedIndex: number
   setHighlightedIndex: (index: number) => void
   selectItem: (featureId: string) => void
@@ -143,9 +147,8 @@ export function useComposerSlashFeatureMenu({
       }
 
       updateSelectedFeature(featureId, resolveSlashFeatureToggleSelected(featureId, selectedFeatureIds))
-      if (items.find(({ id }) => id === featureId)?.slashCommand) clearInput?.()
     },
-    [clearInput, commands, items, selectedFeatureIds, updateSelectedFeature]
+    [clearInput, commands, selectedFeatureIds, updateSelectedFeature]
   )
 
   const isItemSelected = useCallback(

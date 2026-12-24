@@ -7,7 +7,7 @@ import type { ChatSuggestionItem } from '../../src/conversation/contracts'
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false, showSuggestion: false, goalMode: false, featureIds: [] as string[] }
+const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false, showSuggestion: false, goalMode: false, planMode: false, featureIds: [] as string[] }
 const fileReferenceHint = 'Use @ to reference files'
 const followUpPrompt = 'Review the existing sample'
 const secondFollowUpPrompt = 'Write tests for the sample'
@@ -15,9 +15,9 @@ const followUpOptions: ChatSuggestionItem[] = [
   { id: 'review', title: 'Review', prompt: followUpPrompt, reason: '', confidence: 1 },
   { id: 'tests', title: 'Tests', prompt: secondFollowUpPrompt, reason: '', confidence: 0.9 },
 ]
-const planFeatureId = '622111bc-06b1-475d-8923-1fce928aa91d'
+const featureGeneration = '622111bc-06b1-475d-8923-1fce928aa91d'
 const availableFeatures = [
-  { id: planFeatureId, label: 'Plan feature', slashCommand: 'plan' },
+  { id: featureGeneration, label: 'Project tools' },
   ...Array.from({ length: 18 }, (_, index) => ({ id: `feature-${index}`, label: `Feature ${index}` })),
 ]
 let selected: string[] = []
@@ -44,7 +44,12 @@ function Harness(): React.ReactElement {
           onSend: (draft) => { sends++; submittedValue = draft?.value; if (draft?.sendWithoutGuidance) directSends++; return pendingSend },
         },
         queue: { canEnqueue: scene.running },
-        execution: { goalMode: scene.goalMode, onGoalModeChange: (goalMode) => { scene.goalMode = goalMode; render() } },
+        execution: {
+          goalMode: scene.goalMode,
+          onGoalModeChange: (goalMode) => { scene.goalMode = goalMode; render() },
+          planMode: scene.planMode,
+          onPlanModeChange: (planMode) => { scene.planMode = planMode; render() },
+        },
         attachments: { files: scene.files,
           fileActions: (file) => ({
             open: () => fileActions.push(`open:${  file.name}`),
@@ -127,7 +132,7 @@ Object.assign(window, {
     const options = Array.from(slashList.querySelectorAll('[role="option"]'))
     const scrollArea = options[0].parentElement!
     expect(slashList.textContent!.includes('/goal') && slashList.textContent!.includes('/plan'), 'The menu must show short goal and plan commands')
-    expect(!slashList.textContent!.includes(planFeatureId) && !slashList.textContent!.includes('/feature-0'), 'The menu must hide internal feature IDs')
+    expect(!slashList.textContent!.includes(featureGeneration) && !slashList.textContent!.includes('/feature-0'), 'The menu must hide internal feature IDs')
     for (const option of options) {
       keydown('ArrowDown')
       await settle()
@@ -148,8 +153,12 @@ Object.assign(window, {
     await update({ value: '/plan' })
     keydown('Enter')
     await settle()
-    expect(scene.featureIds.includes(planFeatureId) && textarea().value === '' && sends === sendsBeforeCommands, 'The plan command must select the planning feature without sending the draft')
-    await update({ goalMode: false, featureIds: [] })
+    expect(scene.planMode && scene.featureIds.length === 0 && textarea().value === '' && sends === sendsBeforeCommands, 'The plan command must enable plan mode without selecting a feature or sending the draft')
+    await update({ value: '/plan' })
+    keydown('Enter')
+    await settle()
+    expect(!scene.planMode && textarea().value === '', 'The plan command must also turn off plan mode')
+    await update({ goalMode: false })
     passed.push('slash options show short commands and stay visible during keyboard navigation')
 
     await update({ value: 'draft to submit' })

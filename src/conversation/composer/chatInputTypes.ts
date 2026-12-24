@@ -59,7 +59,6 @@ export interface ChatInputQueuedDraft {
 export interface ChatInputFeatureOption {
   id: string;
   label: string;
-  slashCommand?: string;
   description?: string;
   builtIn?: boolean;
 }

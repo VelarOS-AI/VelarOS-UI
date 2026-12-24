@@ -73,7 +73,7 @@ export function ComposerSlashFeatureMenu({
                       </span>
                     )}
                   </span>
-                  {!!feature.slashCommand && (
+                  {'slashCommand' in feature && (
                     <span className={styles.itemSlug}>/{feature.slashCommand}</span>
                   )}
                 </span>
