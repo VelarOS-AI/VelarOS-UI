@@ -3,7 +3,7 @@ import type React from 'react'
 
 import type { ChatInputFeatureOption } from '../chatInputTypes'
 
-import { isEmpty,isNotNull, isNull } from '#internal/runtime'
+import { isEmpty, isNotNull, isNull } from '#internal/runtime'
 
 export const NoSlashFeatureHighlightIndex = -1
 
@@ -16,28 +16,29 @@ function normalizeSlashFeatureSearchText(value: string): string {
   return value.trim().replace(/^\/+/, '').trim().toLowerCase()
 }
 
-function normalizeSlashFeatureSlugText(value: string): string {
-  return normalizeSlashFeatureSearchText(value).replaceAll(/\s+/gu, '-')
-}
-
-/** 按 / 后的查询词过滤技能（右侧 slug/id/名称/描述，不区分大小写）。 */
+/** 按命令、能力 ID、名称和描述搜索，优先显示与查询完全匹配的短命令。 */
 export function filterSlashFeatureOptions(
   features: readonly ChatInputFeatureOption[],
   query: string
 ): ChatInputFeatureOption[] {
   const normalized = normalizeSlashFeatureSearchText(query)
   if (!normalized) return [...features]
-  const normalizedSlug = normalizeSlashFeatureSlugText(query)
+  const normalizedSlug = normalized.replaceAll(/\s+/gu, '-')
 
-  return features.filter((feature) => {
-    const id = feature.id.toLowerCase()
-    const slashSlug = `/${id}`
-    const searchableText = [id, slashSlug, feature.label, feature.description ?? '']
-      .join('\n')
-      .toLowerCase()
+  return features
+    .filter((feature) => {
+      const id = feature.id.toLowerCase()
+      const command = feature.slashCommand ?? ''
+      const searchableText = [id, command, feature.label, feature.description ?? '']
+        .join('\n')
+        .toLowerCase()
 
-    return searchableText.includes(normalized) || id.includes(normalizedSlug)
-  })
+      return searchableText.includes(normalized) || id.includes(normalizedSlug) ||
+        command.includes(normalizedSlug)
+    })
+    .sort((first, second) =>
+      Number(second.slashCommand === normalized) - Number(first.slashCommand === normalized)
+    )
 }
 
 export function isSlashFeatureSelected(
@@ -76,12 +77,20 @@ export function resolveSlashFeatureSelectionIndex(
   return highlightedIndex
 }
 
+export interface ComposerSlashCommand extends ChatInputFeatureOption {
+  slashCommand: string
+  active: boolean
+  onSelect: () => void
+}
+
 interface UseComposerSlashFeatureMenuInput {
   value: string
   disabled: boolean
   availableFeatures: readonly ChatInputFeatureOption[]
   selectedFeatureIds: readonly string[]
   updateSelectedFeature: (featureId: string, enabled: boolean) => void
+  commands?: readonly ComposerSlashCommand[]
+  clearInput?: () => void
 }
 
 export interface UseComposerSlashFeatureMenuReturn {
@@ -96,9 +105,7 @@ export interface UseComposerSlashFeatureMenuReturn {
 }
 
 /**
- * 聊天输入 `/` 斜杠技能菜单（Claude Code 同款交互）：
- * 输入以 `/` 开头即弹出已装技能列表，随查询过滤；↑↓ 移动、Enter/点击选中、Esc 关闭。
- * 选中 = toggle 技能进入/移出 selectedFeatureIds（chips 条显示），输入保留用于继续过滤多选。
+ * 输入 `/` 可筛选命令和已装能力。执行短命令后清空查询，普通能力保留查询以便继续多选。
  */
 export function useComposerSlashFeatureMenu({
   value,
@@ -106,15 +113,18 @@ export function useComposerSlashFeatureMenu({
   availableFeatures,
   selectedFeatureIds,
   updateSelectedFeature,
+  commands,
+  clearInput,
 }: UseComposerSlashFeatureMenuInput): UseComposerSlashFeatureMenuReturn {
   const [dismissed, setDismissed] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(NoSlashFeatureHighlightIndex)
 
   const query = isSlashFeatureQuery(value) ? value.slice(1) : null
-  const items = useMemo(
-    () => (isNull(query) ? [] : filterSlashFeatureOptions(availableFeatures, query)),
-    [availableFeatures, query]
-  )
+  const items = useMemo(() => {
+    if (isNull(query)) return []
+    const options = commands ? [...commands, ...availableFeatures] : availableFeatures
+    return filterSlashFeatureOptions(options, query)
+  }, [availableFeatures, commands, query])
   const open = !disabled && !dismissed && isNotNull(query) && !isEmpty(items)
 
   // 输入变化时复位：重新打开、重置高亮到第一项。
@@ -125,14 +135,24 @@ export function useComposerSlashFeatureMenu({
 
   const selectItem = useCallback(
     (featureId: string): void => {
+      const command = commands?.find(({ id }) => id === featureId)
+      if (command) {
+        command.onSelect()
+        clearInput?.()
+        return
+      }
+
       updateSelectedFeature(featureId, resolveSlashFeatureToggleSelected(featureId, selectedFeatureIds))
+      if (items.find(({ id }) => id === featureId)?.slashCommand) clearInput?.()
     },
-    [selectedFeatureIds, updateSelectedFeature]
+    [clearInput, commands, items, selectedFeatureIds, updateSelectedFeature]
   )
 
   const isItemSelected = useCallback(
-    (featureId: string): boolean => isSlashFeatureSelected(featureId, selectedFeatureIds),
-    [selectedFeatureIds]
+    (featureId: string): boolean =>
+      commands?.find(({ id }) => id === featureId)?.active ??
+      isSlashFeatureSelected(featureId, selectedFeatureIds),
+    [commands, selectedFeatureIds]
   )
 
   const handleKeyDown = useCallback(

@@ -1,5 +1,5 @@
-import { FileCodeIcon } from '@phosphor-icons/react'
-import type { ReactElement } from 'react'
+import { type ReactElement, useLayoutEffect, useRef } from 'react'
+import { CheckIcon, FileCodeIcon } from '@phosphor-icons/react'
 
 import { StyleUtils } from '@velaros-ai/ui'
 import { Text } from '@velaros-ai/ui/primitives/display/Text'
@@ -23,13 +23,25 @@ export function ComposerSlashFeatureMenu({
   header,
 }: ComposerSlashFeatureMenuProps): Nullable<ReactElement> {
   const { t } = useConversationI18n()
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const item = list?.children.item(Math.max(0, menu.highlightedIndex))
+    if (!list || !item) return
+
+    const viewport = list.getBoundingClientRect()
+    const row = item.getBoundingClientRect()
+    if (row.bottom > viewport.bottom) list.scrollTop += row.bottom - viewport.bottom
+    if (row.top < viewport.top) list.scrollTop += row.top - viewport.top
+  }, [menu.open, menu.items, menu.highlightedIndex])
 
   if (!menu.open) return null
 
   return (
     <div className={styles.panel} role="listbox" aria-label={header} aria-multiselectable="true">
       <div className={styles.header}>{header}</div>
-      <div className={styles.list}>
+      <div className={styles.list} ref={listRef}>
         {menu.items.map((feature, index) => {
           const highlighted = index === menu.highlightedIndex
           const selected = menu.isItemSelected(feature.id)
@@ -61,12 +73,15 @@ export function ComposerSlashFeatureMenu({
                       </span>
                     )}
                   </span>
-                  <span className={styles.itemSlug}>/{feature.id}</span>
+                  {!!feature.slashCommand && (
+                    <span className={styles.itemSlug}>/{feature.slashCommand}</span>
+                  )}
                 </span>
                 {!!feature.description && (
                   <Text className={styles.itemDescription}>{feature.description}</Text>
                 )}
               </span>
+              {selected && <CheckIcon className={styles.itemCheck} size={14} weight="bold" aria-hidden />}
             </button>
           )
         })}

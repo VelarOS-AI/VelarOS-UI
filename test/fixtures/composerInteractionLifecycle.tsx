@@ -3,12 +3,23 @@ import { createRoot } from 'react-dom/client'
 
 import { ChatComposer } from '../../src/conversation/composer/ChatComposer'
 import { ConversationComposerPortProvider, emptyConversationComposerPort } from '../../src/conversation/composer/conversationComposerPort'
+import type { ChatSuggestionItem } from '../../src/conversation/contracts'
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
 
 const root = createRoot(document.getElementById('root')!)
-const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false, showSuggestion: false }
+const scene = { value: '@sample', disabled: false, acceptsFiles: true, running: false, files: [] as File[], thinking: false, setup: false, showSuggestion: false, goalMode: false, featureIds: [] as string[] }
 const fileReferenceHint = 'Use @ to reference files'
 const followUpPrompt = 'Review the existing sample'
+const secondFollowUpPrompt = 'Write tests for the sample'
+const followUpOptions: ChatSuggestionItem[] = [
+  { id: 'review', title: 'Review', prompt: followUpPrompt, reason: '', confidence: 1 },
+  { id: 'tests', title: 'Tests', prompt: secondFollowUpPrompt, reason: '', confidence: 0.9 },
+]
+const planFeatureId = '622111bc-06b1-475d-8923-1fce928aa91d'
+const availableFeatures = [
+  { id: planFeatureId, label: 'Plan feature', slashCommand: 'plan' },
+  ...Array.from({ length: 18 }, (_, index) => ({ id: `feature-${index}`, label: `Feature ${index}` })),
+]
 let selected: string[] = []
 const fileActions: string[] = []
 let fileChanges = 0
@@ -28,11 +39,12 @@ function Harness(): React.ReactElement {
           value: scene.value,
           placeholder: fileReferenceHint,
           disabled: scene.disabled,
-          suggestion: scene.showSuggestion ? { options: [{ id: 'follow-up', title: 'Review', prompt: followUpPrompt, reason: '', confidence: 1 }] } : undefined,
+          suggestion: scene.showSuggestion ? { options: followUpOptions } : undefined,
           onValueChange: (value) => { scene.value = value; render() },
           onSend: (draft) => { sends++; submittedValue = draft?.value; if (draft?.sendWithoutGuidance) directSends++; return pendingSend },
         },
         queue: { canEnqueue: scene.running },
+        execution: { goalMode: scene.goalMode, onGoalModeChange: (goalMode) => { scene.goalMode = goalMode; render() } },
         attachments: { files: scene.files,
           fileActions: (file) => ({
             open: () => fileActions.push(`open:${  file.name}`),
@@ -40,7 +52,8 @@ function Harness(): React.ReactElement {
           }),
           onFilesChange: scene.acceptsFiles ? (files) => { fileChanges++; scene.files = files; render() } : undefined },
         thinkingVisibility: { value: scene.thinking, onChange: (thinking) => { scene.thinking = thinking; render() } },
-        features: { voiceInput: false, mentionables: {
+        features: { voiceInput: false, availableFeatures, selectedFeatureIds: scene.featureIds,
+          onSelectedFeatureIdsChange: (ids) => { scene.featureIds = ids; render() }, mentionables: {
           available: [{ id: 'first', label: 'sample.ts', body: 'First file' }, { id: 'second', label: 'second-sample.ts', body: 'Second file' }],
           selectedIds: selected,
           onToggleSelected: (id, enabled) => { selected = enabled ? [...selected, id] : selected.filter((item) => item !== id); render() },
@@ -84,7 +97,7 @@ Object.assign(window, {
     keydown('Enter')
     await settle()
     expect(selected.join() === 'first' && scene.value === '' && sends === 0, 'Normal Enter must select the original highlighted mention')
-    expect(textarea().placeholder === '', 'An idle composer must leave the empty field visually blank')
+    expect(textarea().placeholder.includes('chat.composerNewlineShortcut') && textarea().placeholder.includes('chat.composerSlashShortcut'), 'An idle composer must show newline and command shortcuts')
     await update({ value: '@sample' })
     keydown('ArrowDown')
     await settle()
@@ -96,7 +109,7 @@ Object.assign(window, {
     for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey'], ['MacIntel', 'ctrlKey']] as const) {
       Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
       await update({ running: true, value: '' })
-      expect(textarea().placeholder === '', `${platform} must leave the empty field visually blank during a run`)
+      expect(textarea().placeholder.includes('chat.composerDirectSendShortcut'), `${platform} must show the direct-send shortcut`)
       await update({ running: true, value: '@sample' })
       const previousSends = directSends
       expect(!keydown('Enter', { shiftKey: true }).defaultPrevented, 'A running composer must allow a native newline')
@@ -108,6 +121,36 @@ Object.assign(window, {
     Reflect.deleteProperty(navigator, 'platform')
     await update({ running: false })
     passed.push('Windows and Mac support direct sending during a run')
+
+    await update({ value: '/' })
+    const slashList = inputRoot().querySelector<HTMLElement>('[role="listbox"]')!
+    const options = Array.from(slashList.querySelectorAll('[role="option"]'))
+    const scrollArea = options[0].parentElement!
+    expect(slashList.textContent!.includes('/goal') && slashList.textContent!.includes('/plan'), 'The menu must show short goal and plan commands')
+    expect(!slashList.textContent!.includes(planFeatureId) && !slashList.textContent!.includes('/feature-0'), 'The menu must hide internal feature IDs')
+    for (const option of options) {
+      keydown('ArrowDown')
+      await settle()
+      expect(option.getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom + 1, 'Navigating down must keep the highlighted option visible')
+    }
+    expect(scrollArea.scrollTop > 0, 'The list must scroll to its lower options')
+    keydown('ArrowDown')
+    await settle()
+    expect(scrollArea.scrollTop < 10, 'Wrapping to the first option must scroll back up')
+    keydown('ArrowUp')
+    await settle()
+    expect(options.at(-1)!.getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom + 1, 'Wrapping upward must reveal the final option')
+    const sendsBeforeCommands = sends
+    await update({ value: '/goal' })
+    keydown('Enter')
+    await settle()
+    expect(scene.goalMode && textarea().value === '', 'The goal command must enable goal mode and clear the query')
+    await update({ value: '/plan' })
+    keydown('Enter')
+    await settle()
+    expect(scene.featureIds.includes(planFeatureId) && textarea().value === '' && sends === sendsBeforeCommands, 'The plan command must select the planning feature without sending the draft')
+    await update({ goalMode: false, featureIds: [] })
+    passed.push('slash options show short commands and stay visible during keyboard navigation')
 
     await update({ value: 'draft to submit' })
     let settleSend!: () => void
@@ -123,12 +166,31 @@ Object.assign(window, {
     await settle()
     expect(textarea().value === '', 'Keyboard sending must also clear the field while delivery is pending')
     await update({ value: '', showSuggestion: true })
+    expect(!inputRoot().textContent!.includes(followUpPrompt), 'Suggestions must stay hidden while delivery is pending')
     settleSend()
     pendingSend = undefined
     await settle()
-    expect(textarea().value === '' && textarea().placeholder === '' && !inputRoot().textContent!.includes(followUpPrompt), 'After delivery, the field must stay empty even with a follow-up suggestion')
-    await update({ showSuggestion: false })
+    expect(textarea().value === '' && textarea().placeholder === '', 'After delivery, a follow-up suggestion must leave the draft empty')
     passed.push('sending clears text immediately and retained drafts reappear after failed delivery')
+
+    expect(inputRoot().textContent!.includes(followUpPrompt), 'An empty composer must show the first follow-up suggestion')
+    keydown('ArrowDown')
+    await settle()
+    expect(inputRoot().textContent!.includes(secondFollowUpPrompt), 'ArrowDown must show the next suggestion')
+    keydown('Escape')
+    await settle()
+    expect(!inputRoot().textContent!.includes(secondFollowUpPrompt), 'Escape must hide the current suggestion')
+    keydown('ArrowUp')
+    await settle()
+    expect(inputRoot().textContent!.includes(secondFollowUpPrompt), 'ArrowUp must restore the current suggestion')
+    const previousSends = sends
+    keydown('Tab')
+    await settle()
+    expect(textarea().value === secondFollowUpPrompt && sends === previousSends, 'Tab must fill the draft without sending the suggestion')
+    await update({ value: 'Review' })
+    expect(textarea().value === 'Review' && inputRoot().textContent!.includes(followUpPrompt), 'A matching draft must show the remaining suggestion text')
+    await update({ value: '', showSuggestion: false })
+    passed.push('follow-up suggestions render, cycle, restore, and accept with Tab')
 
     const transfer = new DataTransfer()
     transfer.items.add(new File(['attachment'], 'proof.txt', { type: 'text/plain' }))

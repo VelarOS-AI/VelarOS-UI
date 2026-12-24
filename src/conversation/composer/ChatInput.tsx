@@ -33,7 +33,7 @@ import { useChatInputVoiceRecognition } from './hooks/useChatInputVoiceRecogniti
 import { useComposerAddMenuState } from './hooks/useComposerAddMenuState'
 import { useComposerFeatureSelection } from './hooks/useComposerFeatureSelection'
 import { useComposerMentionMenu } from './hooks/useComposerMentionMenu'
-import { useComposerSlashFeatureMenu } from './hooks/useComposerSlashFeatureMenu'
+import { type ComposerSlashCommand, useComposerSlashFeatureMenu } from './hooks/useComposerSlashFeatureMenu'
 import {
   ChatComposerInputMaxChars,
   ChatComposerInputWarningChars,
@@ -540,11 +540,11 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     !isNextStepSuggestionExactMatch(activeInlineSuggestion, value)
   /**
    * 幽灵层要与 textarea 逐像素对齐，靠的是「同一段文本、同一套排版」：已输入的那一截原样渲染成
-   * 透明，余量接在后面。因此只有当建议**字面**以已输入内容开头时才画——前缀匹配本身是归一化的
-   * （折空白、小写化），`add` 命中 `Add tests` 时两段宽度并不相等，那种情况就只留提示条不画幽灵。
+   * 透明，余量接在后面。输入为空时显示整条建议；有草稿时按字面前缀对齐。归一化匹配的候选
+   * （如 `add` 命中 `Add tests`）仍可用 Tab 补全。
    */
   const inlineGhostRemainder =
-    inlineSuggestionVisible && value && activeInlineSuggestion?.prompt.startsWith(value)
+    inlineSuggestionVisible && activeInlineSuggestion?.prompt.startsWith(value)
       ? activeInlineSuggestion.prompt.slice(value.length)
       : ''
   /**
@@ -663,13 +663,44 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
     selectedFeatureIds,
     onSelectedFeatureIdsChange,
   })
+  const slashCommands = useMemo(() => {
+    const commands: ComposerSlashCommand[] = []
+    if (onGoalModeChange) commands.push({
+      id: 'mode:goal',
+      slashCommand: 'goal',
+      label: goalModeCopy?.label ?? t('chat.composerGoalMode'),
+      active: goalMode,
+      onSelect: () => onGoalModeChange(!goalMode),
+    })
+    if (onPlanModeChange) commands.push({
+      id: 'mode:plan',
+      slashCommand: 'plan',
+      label: t('chat.composerPlanMode'),
+      active: planMode,
+      onSelect: () => onPlanModeChange(!planMode),
+    })
+    return commands
+  }, [goalMode, goalModeCopy?.label, onGoalModeChange, onPlanModeChange, planMode, t])
+  const slashFeatures = onSelectedFeatureIdsChange ? availableFeatures : EmptyAvailableFeatures
+  const hasSlashOptions = !!(slashCommands.length || slashFeatures.length)
   const slashFeatureMenu = useComposerSlashFeatureMenu({
     value,
-    disabled: composerDisabled || !onSelectedFeatureIdsChange,
-    availableFeatures,
+    disabled: composerDisabled,
+    availableFeatures: slashFeatures,
     selectedFeatureIds,
     updateSelectedFeature,
+    commands: slashCommands,
+    clearInput: () => applyTextareaValue('', textareaRef.current),
   })
+  const inputShortcuts = !composerDisabled && !inlineSuggestionVisible && !inlineSuggestionHint
+    ? [
+        t('chat.composerNewlineShortcut'),
+        ...(hasSlashOptions ? [t('chat.composerSlashShortcut')] : []),
+        ...(!hideSubmit && control.queue?.canEnqueue !== undefined
+          ? [t('chat.composerDirectSendShortcut', { modifier: isMac ? 'Cmd' : 'Ctrl' })]
+          : []),
+      ].join(' · ')
+    : undefined
   const mentionMenu = useComposerMentionMenu({
     value,
     disabled: composerDisabled || !mentionables,
@@ -1245,6 +1276,7 @@ export function ChatInput({ control, density = 'default' }: ChatInputProps): Rea
                   isComposing.current = false
                 }}
                 aria-label={placeholder}
+                placeholder={inputShortcuts}
                 disabled={composerDisabled}
                 rows={isCompact ? 1 : 2}
                 className={cx('textarea', !!inlineSuggestionHint && 'textareaWithCompletion')}

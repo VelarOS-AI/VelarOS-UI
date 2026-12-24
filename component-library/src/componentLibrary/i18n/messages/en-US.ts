@@ -1157,6 +1157,9 @@ export const enUSMessages = {
     workerThreadDagUpstream: 'Upstream',
     workerThreadDagEmptyValue: 'None',
     placeholder: 'Ask VelarOS Desktop…',
+    composerNewlineShortcut: 'Shift+Enter for a new line',
+    composerSlashShortcut: '/ for commands',
+    composerDirectSendShortcut: '{modifier}+Enter to send immediately during a run',
     suggestionTabHint: 'Tab',
     suggestionOpenHint: 'Open',
     suggestionCycleHint: '{index}/{total}',
@@ -1369,7 +1372,7 @@ export const enUSMessages = {
     composerFeatures: 'Features',
     composerFeatureCount: '{count} available features',
     composerFeatureBuiltInBadge: 'Official',
-    composerSlashFeatureHeader: 'Features — Enter to load, Esc to dismiss',
+    composerSlashFeatureHeader: 'Commands and features · ↑↓ Navigate · Enter Select · Esc Close',
     composerCommentMentionHeader: 'Comments — Enter to select, Esc to dismiss',
     composerTests: 'Tests',
     composerTestsHint:
