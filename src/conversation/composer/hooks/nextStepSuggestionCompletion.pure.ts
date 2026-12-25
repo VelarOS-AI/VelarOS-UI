@@ -74,6 +74,8 @@ export type InlineNextStepSuggestionAction =
   | { kind: 'send' }
 
 export interface InlineNextStepSuggestionKeyboardInput {
+  /** 输入法候选阶段保留全部键位。 */
+  isComposing?: boolean
   key: string
   /** 已夹取过的当前索引。 */
   activeIndex: number
@@ -97,13 +99,14 @@ export interface InlineNextStepSuggestionKeyboardInput {
  */
 export function resolveInlineNextStepSuggestionKeyboardAction({
   key,
+  isComposing,
   activeIndex,
   itemCount,
   visible,
   inputEmpty,
   canAccept,
 }: InlineNextStepSuggestionKeyboardInput): InlineNextStepSuggestionAction {
-  if (itemCount <= 0) return { kind: 'ignore' }
+  if (isComposing || itemCount <= 0) return { kind: 'ignore' }
 
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     if (!visible) return { kind: 'restore' }

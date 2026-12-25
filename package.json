@@ -1,6 +1,6 @@
 {
   "name": "@velaros-ai/ui",
-  "version": "1.1.33",
+  "version": "1.1.34",
   "description": "A reusable React component library with accessible primitives, application shells, and design tokens, plus the host-agnostic conversation UI (message blocks, tool renderers, stream pacing) under ./conversation and the HTML artifacts unit under ./html-artifacts (framework-neutral sandboxed iframe documents for HTML previews).",
   "license": "Apache-2.0",
   "engines": {
@@ -544,6 +544,7 @@
     "qs": "6.16.0"
   },
   "scripts": {
+    "check:fast": "bun run check:module-ownership && bun run typecheck",
     "dev": "vite --config component-library/vite.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf dist",
