@@ -123,7 +123,11 @@ const STRUCTURED_BLOCK_RENDERERS = {
         messageId={ctx.messageId}
         sessionId={ctx.sessionId}
       >
-        <ToolCallStepCard block={toolCallBlock} />
+        {ctx.slots.toolCall?.({
+          block: toolCallBlock,
+          renderDefault: () => <ToolCallStepCard block={toolCallBlock} />,
+          onOpenProjectPath: ctx.onOpenProjectPath,
+        }) ?? <ToolCallStepCard block={toolCallBlock} />}
       </ToolActivityMotion>
     );
   },
