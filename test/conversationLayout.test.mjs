@@ -109,7 +109,11 @@ test(
         }
       }
       const { starting, reconnecting, executing, failed, completed, expanded, followupGuidance } = report.resumedRun
+      assert.deepEqual(report.resumedRun.activity.activity, ['Understanding your request'])
+      assert.deepEqual(report.resumedRun.activity.statuses, [])
+      assert.deepEqual(report.resumedRun.settled.activity, [])
       for (const phase of [starting, ...reconnecting, executing, followupGuidance, failed]) {
+        assert.deepEqual(phase.activity, [])
         assert.equal(phase.statuses.length, 1)
         assert.ok(typeof phase.userBottom === 'number' && phase.statuses[0].top >= phase.userBottom, JSON.stringify(phase))
       }

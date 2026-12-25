@@ -37,6 +37,7 @@ const i18n: ConversationI18nContextValue = {
   locale: 'en-US',
   setLocale: async () => {},
   t: (key, params) =>
+    key === 'status.taskOrient' ? conversationEnUSMessages.status.taskOrient :
     key === 'status.reconnecting'
       ? conversationEnUSMessages.status.reconnecting
           .replace('{attempt}', String(params?.attempt))
@@ -133,7 +134,8 @@ function renderResumedRun(
   phase: 'starting' | 'reconnecting' | 'executing' | 'failed' | 'completed',
   maxAttempts: Nullable<number> = null,
   followupGuidance = false,
-  withFailureMessage = false
+  withFailureMessage = false,
+  taskActivity: ConversationView['runtime']['taskActivity'] = null
 ): void {
   const isStreaming = phase !== 'completed' && phase !== 'failed'
   const hasOutput = phase === 'executing' || phase === 'completed'
@@ -165,6 +167,7 @@ function renderResumedRun(
     streamingAssistantMessageId: isStreaming && hasOutput ? 'resumed' : undefined,
     runtime: {
       ...conversation.runtime,
+      taskActivity,
       status: isStreaming ? 'running' : phase,
       teamPhase: followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
       connectionRetryAttempt: phase === 'reconnecting' ? 1 : null,
@@ -389,6 +392,7 @@ Object.assign(window, {
       return {
         userBottom: [...pane.querySelectorAll('[data-conversation-kind="run-guidance"]')].at(-1)
           ?.getBoundingClientRect().bottom,
+        activity: [...pane.querySelectorAll<HTMLElement>('[data-task-activity][role="status"]')].map(entry=>entry.textContent),
         statuses: statuses.map((entry) => ({ top: rect(entry).top, text: entry.title })),
         processedCount: [
           ...pane.querySelectorAll('[data-slot="tool-activity-disclosure"] > button'),

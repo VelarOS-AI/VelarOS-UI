@@ -91,6 +91,13 @@ const LazyPlanToolRender = lazy(async () =>
   }))
 )
 
+const taskActivityLabels = {
+  orient: 'status.taskOrient',
+  'checking-tools': 'status.taskCheckingTools',
+  'preparing-tools': 'status.taskPreparingTools',
+  'reviewing-steps': 'status.taskReviewingSteps',
+} as const
+
 export interface ChatConversationPaneProps {
   conversation: ConversationView
   /** 对话代际刷新键：仅用于 remount 消息区，避免连带卸载输入区（如分支面板）。 */
@@ -232,6 +239,7 @@ export function ChatConversationPane({
   }, [scrollRef, stableConversationRefreshKey])
 
   const liveStatusResetKey = [
+    runtime.taskActivity ?? '',
     sessionId,
     runtime.lastRunStartedAt ?? '',
     runtime.status,
@@ -287,7 +295,14 @@ export function ChatConversationPane({
       (block) =>
         block.type === 'text' && block.tone === 'error' && block.text.trim() === failureDetail
     )
-  const inlineNotice = shouldHideInlineNoticeForAwaitingInteraction || hasTranscriptFailure
+  // 使用同一个进度位置。准备阶段不依赖思考过程的可见性，也不进入逐字播放队列。
+  const taskActivity = presentationRuntime.status === 'running' &&
+    !shouldHideInlineNoticeForAwaitingInteraction &&
+    !isPresent(presentationRuntime.connectionRetryAttempt) &&
+    !presentationRuntime.lastError
+    ? presentationRuntime.taskActivity
+    : null
+  const inlineNotice = taskActivity || shouldHideInlineNoticeForAwaitingInteraction || hasTranscriptFailure
     ? null
     : getChatInlineNoticeMeta(
         presentationRuntime,
@@ -649,7 +664,15 @@ export function ChatConversationPane({
                       onTranslateThinkingBlock={onTranslateThinkingBlock}
                     />
                   )}
-                  {isStreaming &&
+                  {taskActivity && (
+                    <div className={styles.thinkingRow} role="status" aria-atomic="true" data-task-activity="">
+                      <span className={styles.thinkingText}>
+                        <span className={styles.thinkingDot} aria-hidden="true" />
+                        {t(taskActivityLabels[taskActivity])}
+                      </span>
+                    </div>
+                  )}
+                  {!taskActivity && isStreaming &&
                     (!showThinkingProcess || !hasStreamingThinkingBlock) &&
                     !inlineNotice && (
                       <div className={styles.thinkingRow}>

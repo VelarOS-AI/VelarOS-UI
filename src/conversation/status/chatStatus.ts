@@ -23,6 +23,8 @@ export type ChatRunStatus =
  */
 export interface ChatStatusRuntime {
   status: ChatRunStatus
+  /** 短暂进度，不生成消息或运行记录。 */
+  taskActivity?: LooseOptional<'orient' | 'checking-tools' | 'preparing-tools' | 'reviewing-steps'>
   teamPhase: Nullable<TeamExecutionPhase>
   activeTurn: Nullable<number>
   completedTurns: number

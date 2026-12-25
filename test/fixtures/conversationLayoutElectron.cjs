@@ -86,11 +86,15 @@ app.whenReady().then(async () => {
       }
     }
     results.resumedRun = {}
+    await proof('renderResumedRun', 'starting', null, false, false, 'orient')
+    results.resumedRun.activity = await proof('measureResumedRun')
+    await proof('renderResumedRun', 'completed', null, false, false, 'reviewing-steps')
+    results.resumedRun.settled = await proof('measureResumedRun')
     await proof('renderResumedRun', 'starting')
     results.resumedRun.starting = await proof('measureResumedRun')
     results.resumedRun.reconnecting = []
     for (const maxAttempts of [5, 7]) {
-      await proof('renderResumedRun', 'reconnecting', maxAttempts)
+      await proof('renderResumedRun', 'reconnecting', maxAttempts, false, false, 'preparing-tools')
       results.resumedRun.reconnecting.push(await proof('measureResumedRun'))
     }
     for (const phase of ['executing', 'completed']) {
