@@ -8,6 +8,7 @@ import { InteractionCard } from '../../src/conversation/cards/InteractionCard'
 import { ToolCallStepCard } from '../../src/conversation/cards/ToolCallStepCard'
 import type { InteractionAnswer, ToolCallBlock } from '../../src/conversation/contracts'
 import { ConversationLocalizationProvider } from '../../src/conversation/i18n'
+import { ConversationRenderSlotsProvider, createConversationRenderSlots } from '../../src/conversation/render-slots/conversationRenderSlots'
 
 import '../../src/styles/tokens/design-tokens.css'
 import '../../src/styles/components/conversation-basic.css'
@@ -55,6 +56,32 @@ async function verifyComposition(): Promise<void> {
     expect(answers.length === before + 1 && answers.at(-1)?.text === '中文回答', 'Ordinary Enter must submit the current answer exactly once')
   }
 }
+async function verifyHostDetails(): Promise<void> {
+  const block: ToolCallBlock = {
+    type: 'tool-call', toolCallId: 'command', toolName: 'project:run', args: { command: 'private-argument' },
+    isRunning: false, error: 'command-failure',
+  }
+  let mounts = 0
+  function Output(): React.ReactElement {
+    mounts++
+    return <pre>host-output</pre>
+  }
+  const slots = createConversationRenderSlots({ toolCall: ({ block }) => <ToolCallStepCard block={block}><Output /></ToolCallStepCard> })
+  await render(<ConversationRenderSlotsProvider slots={slots}>
+    <MessageContentBlock block={block} sessionId="host" messageId="tool" blockIndex={0}
+      blockAnimationKey="tool" isStreaming={false} animateStreamingText={false} />
+  </ConversationRenderSlotsProvider>)
+  const button = document.querySelector<HTMLButtonElement>('[data-slot="tool-call-step"] > button')!
+  expect(mounts === 0 && !document.body.textContent!.includes('command-failure'), 'Failed tools must start closed')
+  button.click()
+  await settle()
+  const text = document.body.textContent!
+  expect(text.includes('host-output') && text.includes('command-failure') && !text.includes('private-argument'), 'Shared error and host details appear on demand')
+  button.click()
+  await settle()
+  expect(!/host-output|command-failure/.test(document.body.textContent!), 'Closing unmounts details and errors')
+}
+
 async function verifyToolBounds(): Promise<void> {
   for (const [argumentSize, resultSize, expectedNotes] of [[8000, 8000, 0], [8001, 8000, 1], [8000, 8001, 1], [8001, 8001, 2]]) {
     const overhead = JSON.stringify({ value: '' }, null, 2).length
@@ -132,6 +159,7 @@ async function verifyViewedImages(): Promise<void> {
 Object.assign(window, {
   async runMessageDetailRegression(): Promise<string[]> {
     await verifyComposition()
+    await verifyHostDetails()
     await verifyToolBounds()
     await verifyMarkdownIdentity()
     await verifyViewedImages()

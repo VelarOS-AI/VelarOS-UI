@@ -30,9 +30,10 @@ const StatusMessageKeysByTone = {
 
 export interface ToolCallStepCardProps {
   block: ToolCallBlock
+  children?: ReactElement
 }
 
-function ToolCallStepCardInner({ block }: ToolCallStepCardProps): ReactElement {
+function ToolCallStepCardInner({ block, children }: ToolCallStepCardProps): ReactElement {
   const { t, locale } = useConversationI18n()
   const translatorRuntime = useConversationTranslatorRuntime()
   const tone = resolveToolCallStepTone(block)
@@ -55,13 +56,26 @@ function ToolCallStepCardInner({ block }: ToolCallStepCardProps): ReactElement {
         )
       }
       meta={getToolStatusLabel(block, locale, translatorRuntime)}
-      renderDetails={() => <ToolCallStepDetails block={block} />}
+      renderDetails={() => <ToolCallStepDetails block={block}>{children}</ToolCallStepDetails>}
     />
   )
 }
 
 /** 展开后的详情：参数、进度、结果、错误，有什么列什么。 */
-function ToolCallStepDetails({ block }: { block: ToolCallBlock }): ReactElement {
+function ToolCallStepDetails({ block, children }: ToolCallStepCardProps): ReactElement {
+  const { t } = useConversationI18n()
+  const errorText = block.isRunning ? null : readToolCallErrorText(block)
+  return (
+    <div className={styles.section}>
+      {children ?? <ToolCallPayloads block={block} hasError={!!errorText} />}
+      {!!errorText && (
+        <ExecutionStepPayload label={t('debug.toolError')} text={errorText} tone="error" />
+      )}
+    </div>
+  )
+}
+
+function ToolCallPayloads({ block, hasError }: { block: ToolCallBlock; hasError: boolean }): Nullable<ReactElement> {
   const { t } = useConversationI18n()
   const args = useMemo(() => formatToolCallPayload(block.args), [block.args])
   const result = useMemo(
@@ -69,13 +83,11 @@ function ToolCallStepDetails({ block }: { block: ToolCallBlock }): ReactElement 
     [block.isRunning, block.result, block.serializedResult]
   )
   const progress = trimmedStringOrEmpty(block.progress)
-  const errorText = block.isRunning ? null : readToolCallErrorText(block)
-
-  if (!args && !progress && !result && !errorText)
-    return <p className={styles.note}>{t('executionStep.noDetails')}</p>
+  if (!args && !progress && !result)
+    return hasError ? null : <p className={styles.note}>{t('executionStep.noDetails')}</p>
 
   return (
-    <div className={styles.section}>
+    <>
       {args && <>
         <ExecutionStepPayload label={t('debug.toolArgs')} text={args.text} />
         {args.truncated && <p className={styles.note}>{t('scriptExecution.sourceTruncated')}</p>}
@@ -85,10 +97,7 @@ function ToolCallStepDetails({ block }: { block: ToolCallBlock }): ReactElement 
         <ExecutionStepPayload label={t('debug.toolResult')} text={result.text} />
         {result.truncated && <p className={styles.note}>{t('scriptExecution.sourceTruncated')}</p>}
       </>}
-      {!!errorText && (
-        <ExecutionStepPayload label={t('debug.toolError')} text={errorText} tone="error" />
-      )}
-    </div>
+    </>
   )
 }
 

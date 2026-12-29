@@ -187,7 +187,7 @@ export function ToolMessage({ block }: { block: ToolCall }) {
   将 `ConversationBlockHooksProvider` 的 `value.executionDebug` 设为 `true` 可开启调试显示。
   调试时使用状态色，分组摘要列出失败次数。两种模式下，代码、输出和错误都只在展开后显示。
 - 新增步骤和进度更新保留用户的展开选择。正文、确认卡、计划和成品留在活动组外。
-  专属工具卡可由宿主单独嵌入 `ToolCallBlock` 并传入 `ToolRendererRegistry`。
+  宿主可以在 `toolCall` 槽中使用 `<ToolCallStepCard block={block}><Details /></ToolCallStepCard>` 提供专用详情。组件只在展开时挂载，错误由执行行统一显示。
 - 思考过程同样默认折叠,运行时标题显示稳定的阶段摘要。只有末尾仍在生成的思考块显示运行状态,
   流式追加和结束不会重置用户的展开选择。
 - 回答末尾的复制与时间、文件改动汇总、动作行只在这条消息所属的执行停下后出现:执行中途的助手消息
