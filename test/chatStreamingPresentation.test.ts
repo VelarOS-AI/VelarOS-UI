@@ -122,16 +122,21 @@ void describe('live chat activity presentation', () => {
       },
     }
 
-    assert.equal(shouldGroupProcessedActivityDisclosure(activitySegment(block)), true)
+    assert.equal(shouldGroupProcessedActivityDisclosure(activitySegment(block)), false)
     assert.equal(shouldGroupProcessedActivityDisclosure(thinkingSegment), true)
     assert.equal(shouldGroupProcessedActivityDisclosure(textSegment), false)
   })
 
-  void test('keeps tool activity collapsed while streaming', () => {
+  void test('renders a single step directly and groups multiple steps while streaming', () => {
     const block = toolBlock('tool-1')
 
-    assert.equal(shouldRenderActivityGroupDisclosure(activitySegment(block)), true)
-    assert.equal(shouldRenderActivityGroupDisclosure(activitySegment(block)), true)
+    const single = activitySegment(block)
+    const other = activitySegment(toolBlock('tool-2'))
+    assert.equal(shouldRenderActivityGroupDisclosure(single), false)
+    assert.ok(single.kind === 'activity-group' && other.kind === 'activity-group')
+    const group = { ...single, blocks: [...single.blocks, ...other.blocks], segments: [...single.segments, ...other.segments] }
+    assert.equal(shouldRenderActivityGroupDisclosure(group), true)
+    assert.equal(shouldGroupProcessedActivityDisclosure(group), true)
     assert.equal(
       shouldAnimateLiveToolActivity({
         armedMessageId: null,

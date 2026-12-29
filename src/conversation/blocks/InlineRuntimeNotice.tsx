@@ -1,5 +1,5 @@
 import { memo, type ReactElement, useMemo, useState } from 'react'
-import { SpinnerGapIcon } from '@phosphor-icons/react'
+import { CircleNotchIcon } from '@phosphor-icons/react'
 import { useInterval } from 'ahooks'
 
 import { renderChatNoticeToneIcon, StyleUtils } from '@velaros-ai/ui'
@@ -69,7 +69,7 @@ function InlineRuntimeNoticeInner({
   const noticeIcon =
     displayNotice.tone === 'running'
       ? (runningMark ?? (
-          <SpinnerGapIcon className={styles.inlineNoticeRunningIcon} size={13} aria-hidden="true" />
+          <CircleNotchIcon className={styles.inlineNoticeRunningIcon} size={13} aria-hidden="true" />
         ))
       : renderChatNoticeToneIcon(displayNotice.tone, 12)
 

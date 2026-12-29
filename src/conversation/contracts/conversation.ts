@@ -397,6 +397,7 @@ export interface ScriptExecutionCall {
 /** 一次 ScriptAct 脚本执行：模型一轮里的一个 execute 声明。宿主已取好 title。 */
 export interface ScriptExecutionBlock {
   type: 'script-execution'
+  language?: 'node' | 'python' | 'shell'
   /** 稳定身份，同一张卡的更新按它原位替换。 */
   id: string
   /** execute 执行一次，observe 登记持续观察，blobs 只绑定原文。 */

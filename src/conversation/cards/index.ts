@@ -16,6 +16,7 @@ export {
 } from './interactionAnswerContext'
 export { InteractionCard, type InteractionCardProps } from './InteractionCard'
 export { ScriptExecutionCard, type ScriptExecutionCardProps } from './ScriptExecutionCard'
+export { readScriptHeading } from './scriptLanguage'
 export { ToolCallStepCard, type ToolCallStepCardProps } from './ToolCallStepCard'
 export { UserActionCard } from './UserActionCard'
 export * from './userActionCardPresentation'

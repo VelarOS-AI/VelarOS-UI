@@ -5,7 +5,7 @@
   bottom: 1px;
   left: 1px;
   display: flex;
-  height: 86px;
+  height: var(--expandable-overlay-height, 86px);
   align-items: flex-end;
   justify-content: center;
   padding: 0 0 10px;

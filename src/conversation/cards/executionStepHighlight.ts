@@ -11,8 +11,8 @@ import { Log } from '#internal/runtime'
 
 const HighlightMaxChars = 20_000
 
-/** 执行步骤卡用到的语言：脚本源码是 TypeScript，调用的返回值是 JSON。 */
-export type ExecutionStepCodeLanguage = 'typescript' | 'json'
+/** 执行步骤卡用到的语言：脚本按实际语言处理，结构化的返回值按 JSON。 */
+export type ExecutionStepCodeLanguage = 'typescript' | 'json' | 'shell' | 'python'
 
 /** 一段代码的分词结果。 */
 export type HighlightedCode = Pick<HighlightResult, 'tokens'>

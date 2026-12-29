@@ -7,7 +7,7 @@ import {
   useId,
   useState,
 } from 'react'
-import { CaretRightIcon, CheckIcon, MinusIcon, SpinnerGapIcon, XIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, CheckIcon, CircleNotchIcon, MinusIcon, XIcon } from '@phosphor-icons/react'
 
 import { StyleUtils } from '@velaros-ai/ui'
 
@@ -57,7 +57,7 @@ export interface ExecutionStepFrameProps {
 function executionIcon(tone: ExecutionFrameTone, icon: ReactNode): ReactNode {
   if (tone === 'error') return <XIcon size={13} />
   if (tone === 'cancelled') return <MinusIcon size={13} />
-  if (tone === 'running') return <SpinnerGapIcon size={13} className={styles.spinner} />
+  if (tone === 'running') return <CircleNotchIcon size={13} className={styles.spinner} />
   return icon ?? <CheckIcon size={13} />
 }
 
@@ -129,7 +129,7 @@ export function ExecutionStepFrame({
 }
 
 /**
- * 详情里的一段代码、参数、返回或错误：等宽正文，给了语言就按语法着色；给了标签时左边一列小标签。
+ * 详情里的一段代码、参数、返回或错误：等宽正文，给了语言就按语法着色；以读屏标签区分各段内容。
  * 长的先折起来，通过代码块共用的底部图标展开与收起。
  */
 export function ExecutionStepPayload({
@@ -152,10 +152,10 @@ export function ExecutionStepPayload({
   const highlighted = useHighlightedCode(visibleText, optionalWhen(tone !== 'error', language))
 
   return (
-    <div className={cx('payload', !label && 'payloadBare')}>
-      {!!label && <span className={styles.payloadLabel}>{label}</span>}
+    <div className={styles.payload}>
       <div className={styles.payloadBody} data-expanded={expanded}>
         <pre
+          aria-label={label}
           className={cx(
             'payloadText',
             tone === 'error' && 'payloadTextError',

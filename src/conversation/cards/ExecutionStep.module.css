@@ -223,11 +223,12 @@
   border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
-/* 详情与标题左沿对齐，共用一层浅色背景。长内容的渐隐与底色保持一致。 */
+/* 详情与执行行两端对齐，共用一层浅色背景。长内容的渐隐与底色保持一致。 */
 .execution .details {
   --expandable-content-background: var(--background-panel);
+  --expandable-overlay-height: 48px;
   --syntax-execution-keyword: var(--syntax-execution-function);
-  margin: 2px var(--ui-space-2) var(--ui-space-2) calc(14px + 2 * var(--ui-space-2));
+  margin: 2px 0 var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-3);
   border: 0;
   border-radius: var(--ui-radius-control-sm);
@@ -235,37 +236,43 @@
 }
 
 .section {
-  display: grid;
+  display: flex;
   min-width: 0;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--ui-space-2) var(--ui-space-3);
+  flex-direction: column;
+  gap: var(--ui-space-2);
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  color: var(--foreground-secondary);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+}
+
+.language button {
+  width: 22px;
+  height: 22px;
+  color: var(--foreground-tertiary);
 }
 
 .note {
-  grid-column: 1 / -1;
   margin: 0;
   color: var(--foreground-tertiary);
   font-size: 11px;
   line-height: 16px;
 }
 
-/* 同一组内的标签共用列宽，代码、结果与错误都从同一位置开始。 */
 .payload {
-  display: grid;
   min-width: 0;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: start;
 }
 
-.payloadBare {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.payloadLabel {
-  color: color-mix(in srgb, var(--foreground-secondary) 55%, var(--foreground-tertiary));
-  font-size: 11px;
-  line-height: 18px;
+.payload + .payload,
+.note + .payload {
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
 }
 
 .payloadBody {

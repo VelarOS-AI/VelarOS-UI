@@ -171,6 +171,7 @@ void test(
       assert.equal(report.timerReopened.elapsed, '2分9秒', '重挂载后继续从真实执行起点计时，包含折叠期间')
       assert.equal(report.timerMissingStart.elapsed, null)
       assert.match(report.timerMissingStart.cardText, /运行中/u)
+      assert.equal(report.runningGreen, true)
       assert.equal(report.timerQueued.elapsed, null)
       assert.match(report.timerQueued.cardText, /排队中/u)
       assert.equal(report.timerCompleted.elapsed, null)
@@ -184,7 +185,9 @@ void test(
         assert.equal(open.expanded, 'true')
         assert.match(open.text, /at run:7:12/)
         assert.equal(open.text.match(/Connection closed/g)?.length, 1)
-        assert.match(open.text, /代码.*错误/u)
+        assert.doesNotMatch(open.text, /代码|输出|错误/u)
+        assert.match(open.text, /Python.*run\(\)/u)
+        assert.equal(open.detailWidth, open.rowWidth)
         assert.deepEqual(closed, before)
       }
       assert.notEqual(report.failureRows[0].before.color, report.failureRows[1].before.color)

@@ -142,6 +142,15 @@ app.whenReady().then(async () => {
     results.timerReopened = await run('processedActivityProof.readTimedScript()')
     await run('processedActivityProof.renderTimedScript()')
     results.timerMissingStart = await run('processedActivityProof.readTimedScript()')
+    results.runningGreen = await run(`(() => {
+      const dot = document.querySelector('[data-slot="activity-running-indicator"]')
+      const expected = document.createElement('span')
+      dot.append(expected)
+      expected.style.color = 'var(--status-green)'
+      const green = getComputedStyle(dot).backgroundColor === getComputedStyle(expected).color
+      expected.remove()
+      return green
+    })()`)
     await run('processedActivityProof.renderTimedScript(130000,"queued")')
     results.timerQueued = await run('processedActivityProof.readTimedScript()')
     await run('processedActivityProof.renderTimedScript(1000,"succeeded")')
@@ -156,6 +165,8 @@ app.whenReady().then(async () => {
         return {
           expanded: button.getAttribute('aria-expanded'),
           height: button.offsetHeight,
+          detailWidth: row.querySelector('[data-slot="script-language"]')?.parentElement.parentElement.offsetWidth,
+          rowWidth: button.offsetWidth,
           overflow: button.scrollWidth > button.clientWidth,
           color: getComputedStyle(button.querySelector('svg')).color,
           text: row.textContent,

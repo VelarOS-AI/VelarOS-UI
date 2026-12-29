@@ -14,7 +14,7 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowSquareOutIcon,
   CaretRightIcon,
-  SpinnerGapIcon,
+  CircleNotchIcon,
 } from "@phosphor-icons/react";
 import { useEventListener } from "ahooks";
 
@@ -534,7 +534,7 @@ function FileChangeSummaryRow({
               onClick={onToggleChanges}
             >
               {entry.isToggling ? (
-                <SpinnerGapIcon size={14} className={styles.spinIcon} />
+                <CircleNotchIcon size={14} className={styles.spinIcon} />
               ) : entry.rolledBack ? (
                 <ArrowClockwiseIcon size={14} />
               ) : (

@@ -2,6 +2,8 @@
 import { memo, type ReactElement, useEffect, useMemo, useState } from 'react'
 import { FileTextIcon } from '@phosphor-icons/react'
 
+import { CopyButton } from '@velaros-ai/ui/product/buttons/CopyButton'
+
 import { useConversationBlockHooks } from '../blocks/conversationBlockHooks'
 import {
   type ConversationMessageKey,
@@ -21,6 +23,7 @@ import {
   resolveScriptPayloadLanguage,
 } from './executionStepPresentation'
 import { formatScriptSource } from './formatScriptSource'
+import { scriptLanguage, scriptLanguageNames } from './scriptLanguage'
 
 import styles from './ExecutionStep.module.css'
 
@@ -104,23 +107,36 @@ function ScriptExecutionLiveDuration({ startedAt }: { startedAt: number }): Reac
 export function ScriptExecutionDetails({ block }: { block: ScriptExecutionBlock }): ReactElement {
   const { t } = useConversationI18n()
   const error = trimmedStringOrEmpty(block.error)
+  const language = scriptLanguage(block)
+  const syntax = language === 'node' ? 'typescript' : language
   const [formatted, setFormatted] = useState({ source: '', text: '' })
   useEffect(() => {
-    if (block.status === 'writing' || block.kind === 'blobs') return
+    if (block.status === 'writing' || language !== 'node') return
     let cancelled = false
     void formatScriptSource(block.source).then((text) => {
       if (!cancelled) setFormatted({ source: block.source, text })
     })
     return () => { cancelled = true }
-  }, [block.source, block.status, block.kind])
+  }, [block.source, block.status, language])
 
   return (
     <div className={styles.section}>
+      {language && (
+        <div className={styles.language} data-slot="script-language">
+          {scriptLanguageNames[language]}
+          <CopyButton
+            value={block.source}
+            label={t('scriptExecution.copySource')}
+            copiedLabel={t('chat.codeBlockCopied')}
+            iconSize={13}
+          />
+        </div>
+      )}
       {isNonBlankString(block.source) ? (
         <ExecutionStepPayload
           label={block.kind === 'blobs' ? undefined : t('scriptExecution.sourceLabel')}
-          text={formatted.source === block.source ? formatted.text : block.source}
-          language={block.kind === 'blobs' ? undefined : 'typescript'}
+          text={language === 'node' && formatted.source === block.source ? formatted.text : block.source}
+          language={syntax}
         />
       ) : (
         <p className={styles.note}>

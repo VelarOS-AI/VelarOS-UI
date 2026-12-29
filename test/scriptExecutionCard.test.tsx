@@ -281,7 +281,8 @@ void describe('ScriptExecutionCard', () => {
         assert.doesNotMatch(closed, /fetching|linking|shell.run|exitCode/)
       }
       const opened = render(createElement(ScriptExecutionDetails, { block }))
-      assert.match(opened, />输出</u)
+      assert.doesNotMatch(opened, />输出</u)
+      assert.match(opened, /aria-label="输出"/u)
       assert.match(opened, /fetching 1\/3\nlinking/)
       const done = render(createElement(ScriptExecutionDetails, { block: script() }))
       assert.doesNotMatch(done, /fetching|linking/)
@@ -371,10 +372,32 @@ void describe('ScriptExecutionCard', () => {
     assert.doesNotMatch(markup, />参数<|>返回<|velaros:project · edit|已生效/u)
     assert.doesNotMatch(markup, /command&quot;: &quot;bun run build/u)
     assert.equal(countMatches(markup, /<pre/gu), 4, '代码、两次调用的结果与脚本错误，等待中的不占位置')
-    assert.match(markup, />代码</u)
-    assert.equal(countMatches(markup, />输出</gu), 2)
-    assert.match(markup, />错误</u)
+    assert.doesNotMatch(markup, />(代码|输出|错误)</u)
+    assert.match(markup, /aria-label="代码"/u)
+    assert.equal(countMatches(markup, /aria-label="输出"/gu), 2)
+    assert.match(markup, /aria-label="错误"/u)
     assert.doesNotMatch(markup, /内容过长/u)
+  })
+
+  void test('显式语言优先，旧进程回执不再冒充脚本标题，原文字段不标语言', () => {
+    const process = call({ module: 'node', operation: 'execute' })
+    for (const [source, language, name] of [
+      ['# 读取文件\nexport PATH="$PATH:/bin"', undefined, 'Shell'],
+      ['#!/usr/bin/env python3\n# 读取文件\nprint(42)', undefined, 'Python'],
+      ['# 读取文件\nrun_task()', 'python', 'Python'],
+      ['// 读取文件\nconsole.log(1)', 'node', 'Node.js'],
+      ['# 读取文件\npython -V', 'shell', 'Shell'],
+    ] as const) {
+      const block = script({ title: '', source, language, calls: [process] })
+      assert.equal(resolveScriptExecutionTitle(block), '读取文件')
+      const markup = render(createElement(ScriptExecutionDetails, { block }))
+      assert.ok(textOf(markup).includes(name))
+      assert.doesNotMatch(markup, />(代码|输出)</u)
+    }
+    assert.equal(resolveScriptExecutionTitle(script({ title: '', source: 'run()', calls: [process] })), null)
+    for (const block of [script({ kind: 'blobs', language: 'node' }), script({ source: 'run()' })]) {
+      assert.doesNotMatch(render(createElement(ScriptExecutionDetails, { block })), /script-language/)
+    }
   })
 
   void test('编写中还没有源码时详情说正在编写', () => {
@@ -413,6 +436,8 @@ void describe('语法着色', () => {
 
   void test('Lezer 保留 TypeScript 与 JSON 全文和换行，并给关键字、字符串、数字提供明暗颜色', async () => {
     for (const [language, text] of [
+      ['shell', '# 说明\nfor file in a b; do echo "$file"; done\n'],
+      ['python', '# 说明\nfor i in range(3):\n    print("中文", i)\n'],
       ['typescript', '/* 说明 */\nconst value: number = 42\nconsole.log("中文", value)\n'],
       ['json', '{\n  "品牌": "咖啡",\n  "price": 123.5, "valid": true\n}\n'],
     ] as const) {
@@ -590,11 +615,17 @@ void test('整条消息继续流式时，已完成操作组不保留运行圆点
       id: 'streaming-group-state', role: 'assistant', timestamp: 1,
       blocks: [script({ status }), { type: 'text', text: '继续处理后续事项。' }],
     }
+    for (const debug of [false, true]) {
+      const single = render(createElement(MessageBubble, { message, sessionId: 'session', isStreaming: true }), debug)
+      assert.match(single, /data-slot="script-execution"/u)
+      assert.doesNotMatch(single, /tool-activity-disclosure|项操作|项失败|项已取消/u)
+    }
+    message.blocks.unshift(script({ id: 'first', status: 'succeeded' }))
     const markup = render(createElement(MessageBubble, { message, sessionId: 'session', isStreaming: true }))
+    assert.match(markup, /data-slot="tool-activity-disclosure"/u)
     if (status === 'succeeded' || status === 'failed' || status === 'cancelled') {
-      if (status === 'succeeded') assert.match(markup, /已完成 1 项操作/u)
+      if (status === 'succeeded') assert.match(markup, /已完成 2 项操作/u)
       if (status === 'failed') {
-        assert.match(markup, /共 1 项操作/u)
         assert.doesNotMatch(markup, /项失败/u)
         const debug = render(createElement(MessageBubble, { message, sessionId: 'session', isStreaming: true }), true)
         assert.match(debug, /1 项失败/u)

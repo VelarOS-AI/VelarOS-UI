@@ -254,7 +254,7 @@ void describe('回答收尾件（复制与时间）什么时候出现', () => {
         },
       ],
     }
-    const render = (target: ChatMessage): string =>
+    const render = (target: ChatMessage, status: ConversationRunMarkerStatus = 'aborted'): string =>
       renderToStaticMarkup(
         createElement(
           ConversationLocalizationProvider,
@@ -265,13 +265,26 @@ void describe('回答收尾件（复制与时间）什么时候出现', () => {
             createElement(ChatTranscript, {
               messages: [message('turn', 'user', 'turn-input'), target],
               sessionId: 'session',
-              getRunMarker: (entry) => (entry.id === target.id ? marker(entry.id, 'aborted') : null),
+              getRunMarker: (entry) => (entry.id === target.id ? marker(entry.id, status) : null),
             })
           )
         ) as ReactElement
       )
 
     assert.match(messageMarkup(render(scriptOnly), 'stopped'), /aria-label="status\.aborted/u)
+    const trailingCard: ChatMessage = {
+      ...scriptOnly,
+      blocks: [{ type: 'text', text: '正在检查。' }, ...scriptOnly.blocks],
+    }
+    for (const status of ['aborted', 'failed', 'completed'] as const) {
+      const html = messageMarkup(render(trailingCard, status), 'stopped')
+      const badge = `aria-label="status.${status}`
+      const lastCard = html.lastIndexOf('data-slot="script-execution"')
+      const disclosure = html.lastIndexOf('data-slot="tool-activity-disclosure"')
+      assert.ok(Math.max(lastCard, disclosure) >= 0)
+      assert.ok(html.indexOf(badge) > Math.max(lastCard, disclosure))
+      assert.equal(html.split(badge).length, 2)
+    }
     const withText = messageMarkup(render(message('answered', 'assistant')), 'answered')
     assert.match(withText, /answered 的正文.*aria-label="status\.aborted/su)
   })

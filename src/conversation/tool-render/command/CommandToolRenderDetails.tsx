@@ -1,4 +1,4 @@
-import { SpinnerGapIcon, StopIcon } from '@phosphor-icons/react'
+import { CircleNotchIcon, StopIcon } from '@phosphor-icons/react'
 import type { ReactElement } from 'react'
 
 import { StyleUtils } from '@velaros-ai/ui'
@@ -147,7 +147,7 @@ export function CommandToolRenderDetails({
                 onClick={() => void onTerminateBackgroundTask()}
               >
                 {isTerminatingBackgroundTask ? (
-                  <SpinnerGapIcon size={13} className={styles.spinIcon} />
+                  <CircleNotchIcon size={13} className={styles.spinIcon} />
                 ) : (
                   <StopIcon size={13} />
                 )}

@@ -1,6 +1,8 @@
+import { parser as shellParser } from '@fig/lezer-bash'
 import { highlightTree, tagHighlighter, tags } from '@lezer/highlight'
 import { parser as javascriptParser } from '@lezer/javascript'
 import { parser as jsonParser } from '@lezer/json'
+import { parser as pythonParser } from '@lezer/python'
 
 import type { ExecutionStepCodeLanguage, HighlightedCode } from './executionStepHighlight'
 
@@ -14,7 +16,9 @@ const syntaxHighlighter = tagHighlighter([
   { tag: [tags.typeName, tags.className], class: 'type' },
 ])
 
-/** 执行卡只需 TypeScript/JSON；使用编辑器同源 Lezer，避免冷 TextMate 正则编译阻塞点击。 */
+const parsers = { typescript: typescriptParser, json: jsonParser, shell: shellParser, python: pythonParser }
+
+/** 使用编辑器同源 Lezer，避免冷 TextMate 正则编译阻塞点击。 */
 export function tokenizeExecutionStep(text: string, language: ExecutionStepCodeLanguage): HighlightedCode {
   const tokens: HighlightedCode['tokens'] = [[]]
   let position = 0
@@ -34,7 +38,7 @@ export function tokenizeExecutionStep(text: string, language: ExecutionStepCodeL
       offset += content.length
     }
   }
-  const tree = (language === 'json' ? jsonParser : typescriptParser).parse(text)
+  const tree = parsers[language].parse(text)
   highlightTree(tree, syntaxHighlighter, (from, to, style) => {
     append(position, from)
     append(from, to, style)

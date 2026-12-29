@@ -4,6 +4,8 @@
  */
 import { DEFAULT_TOOL_JSON_PREVIEW_MAX_CHARS } from '../tool-render/toolDisplay'
 
+import { readScriptHeading } from './scriptLanguage'
+
 import type { ScriptExecutionBlock, ScriptExecutionCall, ToolCallBlock } from '#contracts'
 import {
   isArray,
@@ -56,6 +58,10 @@ export function formatScriptModuleLabel(moduleId: string): string {
   return label || moduleId
 }
 
+function isProcessCall(call: ScriptExecutionCall): boolean {
+  return call.operation === 'execute' && ['node', 'shell', 'python'].includes(call.module)
+}
+
 /** 一次调用的「模块 · 操作」，模块用标签上的名字。 */
 export function formatScriptCallLabel(call: Pick<ScriptExecutionCall, 'module' | 'operation'>): string {
   return `${formatScriptModuleLabel(call.module)} · ${call.operation}`
@@ -66,7 +72,7 @@ export function formatScriptCallLabel(call: Pick<ScriptExecutionCall, 'module' |
  * 连调用都还没有时返回 null，由卡片给「执行脚本」。
  */
 export function resolveScriptExecutionTitle(
-  block: Pick<ScriptExecutionBlock, 'title' | 'calls'>,
+  block: Pick<ScriptExecutionBlock, 'title' | 'calls'> & Partial<Pick<ScriptExecutionBlock, 'source' | 'kind'>>,
   controlLabels?: { wait: string; stop: string }
 ): Nullable<string> {
   const title = trimmedStringOrEmpty(block.title)
@@ -77,8 +83,11 @@ export function resolveScriptExecutionTitle(
     if (firstCall.operation === 'wait') return controlLabels.wait
     if (firstCall.operation === 'stop') return controlLabels.stop
   }
-  if (title) return title
-  return firstCall ? formatScriptCallLabel(firstCall) : null
+  if (title && !/^(?:node|python|shell) · execute$/u.test(title) && !title.startsWith('!/')) return title
+  const heading = block.kind !== 'blobs' && block.source && readScriptHeading(block.source)
+  if (heading) return heading
+  const call = block.calls.find((item) => !isProcessCall(item))
+  return call ? formatScriptCallLabel(call) : null
 }
 
 /**

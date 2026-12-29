@@ -115,7 +115,8 @@ function buildMessageSegmentSuffixStates(
 export function shouldRenderActivityGroupDisclosure(
   segment: MessageRenderSegment
 ): boolean {
-  return segment.kind === 'activity-group'
+  return segment.kind === 'activity-group' &&
+    !(segment.blocks.length === 1 && segment.segments.length === 1)
 }
 
 /** 完成态「已处理」内部只有真正的折叠项参与连续横排；正文和卡片仍各自占行。 */
@@ -302,6 +303,13 @@ function AssistantMessageSegmentsInner({
   // 因此无需任何"隐藏下方内容"的门控。
   const visibleMessageRenderSegments = messageRenderSegments
 
+  // 仅正文收尾时内联角标。工具、成品或子 Agent 在正文之后时，角标跟随最后一张卡。
+  const inlineMarkerKey =
+    !activityTrailingElement && visibleMessageRenderSegments.at(-1)?.key === lastTextSegmentKey
+      ? lastTextSegmentKey
+      : undefined
+  const standaloneMarker = !isStreaming && !inlineMarkerKey ? settledRunMarker(runMarker) : null
+
   const responseDurationMs = useMemo(
     () =>
       getAssistantResponseDurationMs({
@@ -387,7 +395,7 @@ function AssistantMessageSegmentsInner({
       sessionId={sessionId}
       messageId={messageId}
       runMarker={
-        !isStreaming && segment.key === lastTextSegmentKey
+        !isStreaming && segment.key === inlineMarkerKey
           ? runMarker
           : null
       }
@@ -419,6 +427,13 @@ function AssistantMessageSegmentsInner({
     if (segment.kind === 'segment') return renderToolRenderSegment(segment.segment)
     if (segment.kind === 'media-gallery')
       return <MediaGenerationGallery key={segment.key} blocks={segment.blocks} />
+
+    if (!shouldRenderActivityGroupDisclosure(segment)) {
+      const child = segment.segments[0]!
+      return child.block.type === 'script-execution' && child.block.kind === 'blobs'
+        ? <ScriptBlobsCard key={segment.key} blocks={[child.block]} />
+        : renderToolRenderSegment(child)
+    }
 
     const renderActivityGroupChildren = (): ReactNode[] => {
       const children: ReactNode[] = []
@@ -669,20 +684,6 @@ function AssistantMessageSegmentsInner({
         if (renderedSegment) renderedSegments.push(renderedSegment)
         pushAfterToolCallElements(segment)
       })
-      if (activityTrailingElement) {
-        renderedSegments.push(
-          <React.Fragment key="activity-trailing">{activityTrailingElement}</React.Fragment>
-        )
-      }
-      // 无最终正文时，失败或中止角标仍放在折叠区外，避免收起过程后丢失真实终态。
-      const standaloneMarker =
-        !isStreaming && !lastTextSegmentKey ? settledRunMarker(runMarker) : null
-      if (standaloneMarker)
-        renderedSegments.push(
-          <div key="run-status" className={styles.standaloneStatusMarker}>
-            <MessageStatusMarker marker={standaloneMarker} />
-          </div>
-        )
       return renderedSegments
     }
 
@@ -705,26 +706,20 @@ function AssistantMessageSegmentsInner({
     })
 
     flushInlineActivitySegments()
-    if (activityTrailingElement) {
-      renderedSegments.push(
-        <React.Fragment key="activity-trailing">{activityTrailingElement}</React.Fragment>
-      )
-    }
-    // 有正文时统一使用末段行内角标；只有工具等无正文消息才需要独立位置。
-    const standaloneMarker =
-      !isStreaming && !lastTextSegmentKey ? settledRunMarker(runMarker) : null
-    if (standaloneMarker)
-      renderedSegments.push(
-        <div key="run-status" className={styles.standaloneStatusMarker}>
-          <MessageStatusMarker marker={standaloneMarker} />
-        </div>
-      )
     return renderedSegments
   }
 
   return (
     <StreamFadeViewContext.Provider value={fadeView}>
-      <div className={styles.assistantSegments}>{renderAssistantSegments()}</div>
+      <div className={styles.assistantSegments}>
+        {renderAssistantSegments()}
+        {activityTrailingElement}
+        {standaloneMarker && (
+          <div className={styles.standaloneStatusMarker}>
+            <MessageStatusMarker marker={standaloneMarker} />
+          </div>
+        )}
+      </div>
     </StreamFadeViewContext.Provider>
   )
 }

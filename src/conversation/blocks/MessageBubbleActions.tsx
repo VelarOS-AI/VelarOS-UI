@@ -1,5 +1,5 @@
 import { type ReactElement, useId, useState } from 'react'
-import { ClockCounterClockwiseIcon, SpinnerGapIcon } from '@phosphor-icons/react'
+import { CircleNotchIcon,ClockCounterClockwiseIcon } from '@phosphor-icons/react'
 import { useLatest, useLockFn } from 'ahooks'
 
 import { StyleUtils } from '@velaros-ai/ui'
@@ -205,7 +205,7 @@ export function MessageRewindButton({
               }}
             >
               {isRewinding && (
-                <SpinnerGapIcon size={14} className={styles.assistantMemorySpinIcon} />
+                <CircleNotchIcon size={14} className={styles.assistantMemorySpinIcon} />
               )}
               {isRewinding ? t('chat.rewindPendingAction') : t('chat.rewindConfirmAction')}
             </Button>

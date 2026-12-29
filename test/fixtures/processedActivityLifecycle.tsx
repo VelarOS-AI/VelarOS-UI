@@ -282,7 +282,7 @@ function read(): { expanded: string | null; hasSummary: boolean } {
 function renderFailedScript(executionDebug: boolean): void {
   const block: ScriptExecutionBlock = {
     type: 'script-execution', id: 'failed-step', kind: 'execute', title: '检查发布脚本与远端工作流状态',
-    source: 'run()', sourceTruncated: false, calls: [], status: 'failed', durationMs: 2100,
+    source: 'run()', language: 'python', sourceTruncated: false, calls: [], status: 'failed', durationMs: 2100,
     error: 'Connection closed unexpectedly while writing to stream\n    at run:7:12',
   }
   renderMessage(
@@ -368,6 +368,17 @@ function renderNestedActivities(running: boolean): void {
         id: 'nested-script',
         kind: 'execute',
         title: '检查配置',
+        status: 'succeeded',
+        source: '',
+        sourceTruncated: false,
+        calls: [],
+        durationMs: 10,
+      },
+      {
+        type: 'script-execution',
+        id: 'nested-second',
+        kind: 'execute',
+        title: '验证结果',
         status: 'succeeded',
         source: '',
         sourceTruncated: false,
