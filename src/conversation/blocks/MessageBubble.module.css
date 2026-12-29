@@ -343,9 +343,27 @@
   height: 6px;
   border-radius: 999px;
   margin-inline-end: 6px;
-  background: var(--status-green);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-green) 18%, transparent);
+  background: var(--activity-dot-color, var(--status-green));
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--activity-dot-color, var(--status-green)) 18%, transparent);
   animation: running-status-dot 1.8s ease-in-out infinite;
+}
+
+.activityIcon {
+  flex-shrink: 0;
+  color: var(--foreground-tertiary);
+}
+
+.toolActivityDisclosure[data-slot='tool-activity-disclosure'] > .toolActivityToggle[aria-expanded='true']:not(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--foreground-secondary);
+}
+
+.toolActivityDisclosure[data-slot='tool-activity-disclosure'] > .toolActivityToggle .runningStatusDot {
+  --activity-dot-color: var(--foreground-tertiary);
+}
+
+.toolActivityDisclosure[data-execution-debug] > .toolActivityToggle .runningStatusDot {
+  --activity-dot-color: var(--status-blue);
 }
 
 .toolActivityLoadingIcon {
@@ -461,6 +479,11 @@
   max-width: 100%;
   padding-top: 6px;
   padding-right: 2px;
+}
+
+.toolActivityBody:has(> :is([data-tool-activity-motion], [data-slot='script-execution'], [data-slot='tool-call-step'])) {
+  gap: 2px;
+  padding-top: 2px;
 }
 
 .toolActivityBody > * {
@@ -1744,12 +1767,12 @@
 @keyframes running-status-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-green) 18%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--activity-dot-color, var(--status-green)) 18%, transparent);
     opacity: 0.76;
   }
 
   50% {
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--status-green) 0%, transparent);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--activity-dot-color, var(--status-green)) 0%, transparent);
     opacity: 1;
   }
 }

@@ -3402,19 +3402,19 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
     },
     {
       "name": "ExecutionStepFrame.tone",
-      "description": "整张卡的底色跟着它走。",
+      "description": "控制执行行状态图标或交互回执底色。",
       "type": "ExecutionFrameTone",
       "recommended": "Required"
     },
     {
       "name": "ExecutionStepFrame.statusLabel",
-      "description": "状态的读屏文字；卡片上的状态只看底色。",
+      "description": "状态的读屏文字。",
       "type": "string",
       "recommended": "Required"
     },
     {
       "name": "ExecutionStepFrame.icon",
-      "description": "标题行最左边的图标：执行是命令、观察是搜索，旧工具调用是工具自己的图标。",
+      "description": "交互回执、观察和原文字段可保留专用图标。",
       "type": "ReactNode"
     },
     {
@@ -3430,18 +3430,8 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "defaultValue": "false"
     },
     {
-      "name": "ExecutionStepFrame.reason",
-      "description": "标题下那行灰红小字：不点开也看得到为什么失败。",
-      "type": "LooseOptional<string>"
-    },
-    {
       "name": "ExecutionStepFrame.summary",
       "description": "标题下那行中性小字：交互卡收起后写明答了什么。",
-      "type": "LooseOptional<string>"
-    },
-    {
-      "name": "ExecutionStepFrame.live",
-      "description": "正在跑的命令刚吐出的输出：标题下最后几行等宽小字，收起也看得到，跑完就没了。",
       "type": "LooseOptional<string>"
     },
     {

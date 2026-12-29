@@ -1,9 +1,4 @@
-/*
- * 执行步骤卡（脚本执行卡、旧工具调用卡与交互卡共用）：一行标题 + 点开的详情，纯 CSS + 设计令牌。
- * 标题行与工具行同一密度（左右 12px、上下 8px、12px 字），聊天流里连排几张也不显得乱。
- * 状态只看底色，与原来的工具行同一套：进行中与已取消是很淡的灰，成功淡绿，失败淡红，等用户回答淡蓝。
- */
-
+/* 交互回执保留卡片底色。脚本与工具使用单行列表，调试时显示状态色。 */
 .root {
   width: 100%;
   min-width: 0;
@@ -14,11 +9,11 @@
   background: color-mix(in srgb, var(--foreground-tertiary) 5%, var(--card));
 }
 
-.root[data-tone='success'] {
+.root[data-slot='interaction'][data-tone='success'] {
   background: color-mix(in srgb, var(--status-green) 5.5%, var(--card));
 }
 
-.root[data-tone='error'] {
+.root[data-slot='interaction'][data-tone='error'] {
   background: color-mix(in srgb, var(--status-red) 5%, var(--card));
 }
 
@@ -26,7 +21,51 @@
   background: color-mix(in srgb, var(--status-blue) 6%, var(--card));
 }
 
-/* 标题行本身就是展开按钮；第一行各件等高居中，失败原因排在标题下面。 */
+.execution {
+  border-radius: var(--ui-radius-control-sm);
+  background: transparent;
+}
+
+.execution .header {
+  padding: var(--ui-space-1) var(--ui-space-2);
+}
+
+.execution .title {
+  color: var(--foreground-secondary);
+  font-weight: var(--font-weight-normal);
+}
+
+.execution .header:is(:hover, :focus-visible, [aria-expanded='true']) .title {
+  color: var(--foreground);
+}
+
+.execution .icon {
+  color: var(--foreground-tertiary);
+}
+
+.execution[data-execution-debug][data-tone='success'] .icon {
+  color: var(--status-green);
+}
+
+.execution[data-execution-debug][data-tone='error'] .icon {
+  color: var(--status-red);
+}
+
+.execution[data-execution-debug][data-tone='running'] .icon {
+  color: var(--status-blue);
+}
+
+.spinner {
+  animation: var(--animate-spin);
+}
+
+/* 预留箭头位置，悬停时耗时和标题不移动。触屏始终保留展开提示。 */
+@media (hover: hover) {
+  .execution .header[aria-expanded='false']:not(:hover, :focus-visible) .caret {
+    opacity: 0;
+  }
+}
+
 .header {
   display: flex;
   width: 100%;
@@ -57,7 +96,6 @@
   outline-offset: -2px;
 }
 
-/* 最左边的图标说明这是哪种步骤（命令、观察、工具），不表示状态。 */
 .icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -100,15 +138,6 @@
   font-size: 11.5px;
 }
 
-.reason {
-  overflow: hidden;
-  color: color-mix(in srgb, var(--status-red) 72%, var(--foreground-tertiary));
-  font-size: 11px;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* 标题下那行中性小字：交互卡收起后写明答了什么。 */
 .summary {
   overflow: hidden;
@@ -119,33 +148,18 @@
   white-space: nowrap;
 }
 
-/* 正在跑的命令刚吐出的最后几行：等宽、淡色，和标题同一列对齐。 */
-.live {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  margin-top: 2px;
-}
-
-.liveLine {
-  overflow: hidden;
-  color: var(--foreground-tertiary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: pre;
-}
-
 .tags {
   display: inline-flex;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 30%;
   align-items: center;
   gap: var(--ui-space-1);
   height: 20px;
 }
 
 .tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0 6px;
   border-radius: var(--ui-radius-chip);
   background: color-mix(in srgb, var(--foreground) 6%, transparent);
@@ -171,6 +185,14 @@
   align-items: center;
   height: 20px;
   color: var(--foreground-tertiary);
+}
+
+.execution .caret {
+  transition: opacity var(--ui-transition-fast), color var(--ui-transition-fast);
+}
+
+.execution .header:is(:hover, :focus-visible) .caret {
+  color: var(--foreground-secondary);
 }
 
 .caret svg {
@@ -201,36 +223,39 @@
   border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
+/* 详情与标题左沿对齐，共用一层浅色背景。长内容的渐隐与底色保持一致。 */
+.execution .details {
+  --expandable-content-background: var(--background-panel);
+  --syntax-execution-keyword: var(--syntax-execution-function);
+  margin: 2px var(--ui-space-2) var(--ui-space-2) calc(14px + 2 * var(--ui-space-2));
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 0;
+  border-radius: var(--ui-radius-control-sm);
+  background: var(--expandable-content-background);
+}
+
 .section {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  gap: var(--ui-space-1);
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ui-space-2) var(--ui-space-3);
 }
 
 .note {
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--foreground-tertiary);
   font-size: 11px;
   line-height: 16px;
 }
 
-.errorText {
-  margin: 0;
-  color: var(--status-red);
-  font-size: 11.5px;
-  line-height: 17px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-/* 代码 / 参数 / 返回：给了标签时左列是小标签，右列是等宽正文；长的先折起来，底部渐隐。 */
+/* 同一组内的标签共用列宽，代码、结果与错误都从同一位置开始。 */
 .payload {
   display: grid;
   min-width: 0;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: start;
-  column-gap: var(--ui-space-2);
 }
 
 .payloadBare {
@@ -238,10 +263,9 @@
 }
 
 .payloadLabel {
-  padding-top: 4px;
-  color: var(--foreground-tertiary);
+  color: color-mix(in srgb, var(--foreground-secondary) 55%, var(--foreground-tertiary));
   font-size: 11px;
-  line-height: 17px;
+  line-height: 18px;
 }
 
 .payloadBody {
@@ -259,20 +283,19 @@
   margin: 0;
   box-sizing: border-box;
   overflow: auto;
-  padding: 4px var(--ui-space-2);
-  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  border-radius: var(--ui-radius-control-sm);
-  background: var(--card);
-  color: var(--foreground);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground-secondary);
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 17px;
+  font-size: 11.5px;
+  line-height: 18px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .payloadTextFolded {
-  max-height: calc(17px * 6 + 8px);
+  max-height: calc(18px * 6);
   overflow: hidden;
 }
 
@@ -282,17 +305,17 @@
   padding-bottom: 40px;
 }
 
-.payloadTextError {
-  color: var(--status-red);
+.execution[data-execution-debug] .payloadTextError {
+  color: color-mix(in srgb, var(--status-red) 60%, var(--foreground-secondary));
 }
 
 /* 语法着色：颜色来自高亮器的分词，浅色主题在 --sdm-c，暗色主题在 --shiki-dark。 */
 .token {
-  color: var(--sdm-c, inherit);
+  color: color-mix(in srgb, var(--sdm-c, currentColor) 62%, var(--foreground-secondary));
 }
 
 :global(html[data-theme='dark']) .token {
-  color: var(--shiki-dark, var(--sdm-c, inherit));
+  color: color-mix(in srgb, var(--shiki-dark, var(--sdm-c, currentColor)) 62%, var(--foreground-secondary));
 }
 
 
@@ -302,7 +325,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .detailsShell,
+  .spinner {
+    animation: none;
+  }
+
+  .execution .caret,
   .caret svg {
     transition: none;
   }

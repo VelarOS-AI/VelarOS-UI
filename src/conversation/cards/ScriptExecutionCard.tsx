@@ -1,10 +1,4 @@
-/**
- * 脚本执行卡：模型一轮里的一个程序声明。execute 这一轮执行一次，observe 登记持续观察、从下一回合起每帧
- * 运行；两种只靠标题行最左的图标区分（命令图标、搜索图标）。标题用一句话说这一步做什么，右边是执行用了
- * 多久；状态只看整张卡的底色。收起时悬停标题行看源码，点开看执行的代码与每次调用的结果，都按语法着色。
- * 跑着的时候，正在跑的命令刚吐出的输出露在标题下（宿主经块钩子给），跑完就没了。
- * 不走旧工具卡的分类，也不进「调用了 N 次工具」的折叠。
- */
+/** 脚本执行行保留运行输出，点击展开源码、调用结果和完整错误。 */
 import { memo, type ReactElement, useEffect, useMemo, useState } from 'react'
 import { FileTextIcon } from '@phosphor-icons/react'
 
@@ -22,7 +16,6 @@ import { toolLeadingPhosphorIcon } from '../tool-render/toolLeadingPhosphorIcon'
 import { ExecutionStepFrame, ExecutionStepPayload } from './ExecutionStepFrame'
 import {
   formatScriptPayload,
-  resolveScriptExecutionFailureReason,
   resolveScriptExecutionTitle,
   resolveScriptExecutionTone,
   resolveScriptPayloadLanguage,
@@ -32,7 +25,7 @@ import { formatScriptSource } from './formatScriptSource'
 import styles from './ExecutionStep.module.css'
 
 import type { ScriptExecutionBlock, ScriptExecutionCall } from '#contracts'
-import { isFiniteNumber, isNonBlankString, isPresent, optionalWhen, trimmedStringOrEmpty } from '#internal/runtime'
+import { isFiniteNumber, isNonBlankString, isPresent, trimmedStringOrEmpty } from '#internal/runtime'
 
 /** 标题行图标的尺寸，与原来的工具行一致。 */
 const StepIconSize = 13
@@ -54,7 +47,6 @@ function ScriptExecutionCardInner({ block }: ScriptExecutionCardProps): ReactEle
   const { t, locale } = useConversationI18n()
   const translatorRuntime = useConversationTranslatorRuntime()
   const slots = useConversationRenderSlots()
-  const live = useConversationBlockHooks().useScriptLiveOutput(block.id)
   const observe = block.kind === 'observe'
   const blobs = block.kind === 'blobs'
   const title = blobs
@@ -76,10 +68,8 @@ function ScriptExecutionCardInner({ block }: ScriptExecutionCardProps): ReactEle
       slot="script-execution"
       tone={resolveScriptExecutionTone(block.status)}
       statusLabel={t(ScriptStatusMessageKeys[block.status])}
-      icon={blobs ? <FileTextIcon size={StepIconSize} /> : toolLeadingPhosphorIcon(observe ? 'search' : 'command', StepIconSize)}
+      icon={blobs ? <FileTextIcon size={StepIconSize} /> : observe ? toolLeadingPhosphorIcon('search', StepIconSize) : null}
       title={title}
-      reason={resolveScriptExecutionFailureReason(block)}
-      live={optionalWhen(block.status === 'running', live)}
       meta={block.status === 'running'
         ? isFiniteNumber(block.startedAt)
           ? <ScriptExecutionLiveDuration key={`${block.id}:${block.startedAt}`} startedAt={block.startedAt} />
@@ -125,9 +115,13 @@ export function ScriptExecutionDetails({ block }: { block: ScriptExecutionBlock 
   }, [block.source, block.status, block.kind])
 
   return (
-    <>
+    <div className={styles.section}>
       {isNonBlankString(block.source) ? (
-        <ExecutionStepPayload text={formatted.source === block.source ? formatted.text : block.source} language={block.kind === 'blobs' ? undefined : 'typescript'} />
+        <ExecutionStepPayload
+          label={block.kind === 'blobs' ? undefined : t('scriptExecution.sourceLabel')}
+          text={formatted.source === block.source ? formatted.text : block.source}
+          language={block.kind === 'blobs' ? undefined : 'typescript'}
+        />
       ) : (
         <p className={styles.note}>
           {t(block.status === 'writing' ? 'scriptExecution.sourceWriting' : 'scriptExecution.sourceEmpty')}
@@ -139,17 +133,28 @@ export function ScriptExecutionDetails({ block }: { block: ScriptExecutionBlock 
           // 调用只会按发出顺序往后追加，序号就是它的身份；还没有返回的调用先不占位置。
           isNonBlankString(call.output) && <ScriptExecutionResult key={index} call={call} />
       )}
-      {!!error && <p className={styles.errorText}>{error}</p>}
-    </>
+      {block.status === 'running' && <ScriptLiveOutput blockId={block.id} />}
+      {!!error && <ExecutionStepPayload label={t('debug.toolError')} text={error} tone="error" />}
+    </div>
   )
 }
 
-/** 一次调用的结果：JSON 按语法着色，失败的红字显示错误。 */
+/** 只在运行中的详情展开时订阅，收起或结束即停止接收输出。 */
+function ScriptLiveOutput({ blockId }: { blockId: string }): Nullable<ReactElement> {
+  const { t } = useConversationI18n()
+  const live = useConversationBlockHooks().useScriptLiveOutput(blockId)
+  if (!isNonBlankString(live)) return null
+  return <ExecutionStepPayload label={t('scriptExecution.outputLabel')} text={live} />
+}
+
+/** 每次调用独立显示结果，失败输出按纯文本保留。 */
 function ScriptExecutionResult({ call }: { call: ScriptExecutionCall }): ReactElement {
+  const { t } = useConversationI18n()
   const output = useMemo(() => formatScriptPayload(call.output), [call.output])
 
   return (
     <ExecutionStepPayload
+      label={t('scriptExecution.outputLabel')}
       text={output}
       language={resolveScriptPayloadLanguage(output)}
       tone={call.status === 'failed' ? 'error' : 'default'}

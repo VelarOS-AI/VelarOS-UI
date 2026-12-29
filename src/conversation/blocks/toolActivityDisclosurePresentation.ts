@@ -16,7 +16,8 @@ export function getToolActivityDisclosureSummary(
   allBlocks: readonly ConversationStepBlock[],
   locale: AppLocale,
   translator: ConversationTranslator,
-  formatPathForDisplay?: (path: string) => string
+  formatPathForDisplay?: (path: string) => string,
+  executionDebug = false
 ): { label: string; isRunning: boolean } {
   const t = translator.translate.bind(null, locale)
   const blocks = allBlocks.filter((block) => block.type !== 'script-execution' || block.kind !== 'blobs')
@@ -52,6 +53,9 @@ export function getToolActivityDisclosureSummary(
           getToolActivitySummary(active, locale, formatPathForDisplay, translator)
     parts.push(`${status} · ${title}`)
     if (blocks.length > 1) parts.push(t('toolSummary.activityStepCount', { count: blocks.length }))
+  } else if (failedCount && !executionDebug) {
+    // 混合结果只报操作总数，避免把失败算作成功，也避免只剩失败时标题为空。
+    parts.push(t('toolSummary.activityStepCount', { count: blocks.length }))
   } else {
     const completedTools = blocks
       .filter((block) => block.type === 'tool-call')
@@ -69,7 +73,7 @@ export function getToolActivityDisclosureSummary(
   }
   if (cancelledCount)
     parts.unshift(t('toolSummary.activityCancelledSteps', { count: cancelledCount }))
-  if (failedCount) parts.unshift(t('toolSummary.activityFailedSteps', { count: failedCount }))
+  if (executionDebug && failedCount) parts.unshift(t('toolSummary.activityFailedSteps', { count: failedCount }))
 
   return { label: parts.filter(Boolean).join(' · ') || t('chat.toolCalls'), isRunning: !!active }
 }

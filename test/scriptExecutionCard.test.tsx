@@ -24,7 +24,6 @@ import {
   formatToolCallPayload,
   isLongExecutionPayload,
   readToolCallErrorText,
-  resolveScriptExecutionFailureReason,
   resolveScriptExecutionTitle,
   resolveScriptExecutionTone,
   resolveScriptPayloadLanguage,
@@ -82,12 +81,12 @@ const blockHooks: ConversationBlockHooks = {
   }),
 }
 
-function render(node: ReactElement): string {
+function render(node: ReactElement, executionDebug = false): string {
   return renderToStaticMarkup(
     createElement(
       ConversationLocalizationProvider,
       { value: i18n },
-      createElement(ConversationBlockHooksProvider, { value: blockHooks }, node)
+      createElement(ConversationBlockHooksProvider, { value: { ...blockHooks, executionDebug } }, node)
     )
   )
 }
@@ -189,15 +188,6 @@ void describe('脚本执行卡的呈现判定', () => {
     assert.equal(resolveScriptExecutionTitle(script({ title: ' ', calls: [] })), null)
   })
 
-  void test('只有失败且带原因时才给标题下那行，取第一处非空行', () => {
-    assert.equal(
-      resolveScriptExecutionFailureReason({ status: 'failed', error: '\nTypeError: boom\n    at script:3:1' }),
-      'TypeError: boom'
-    )
-    assert.equal(resolveScriptExecutionFailureReason({ status: 'failed' }), null)
-    assert.equal(resolveScriptExecutionFailureReason({ status: 'succeeded', error: 'ignored' }), null)
-  })
-
   void test('编写中与运行中都是进行中的外观', () => {
     assert.equal(resolveScriptExecutionTone('writing'), 'running')
     assert.equal(resolveScriptExecutionTone('running'), 'running')
@@ -245,7 +235,7 @@ void describe('脚本执行卡的呈现判定', () => {
 })
 
 void describe('ScriptExecutionCard', () => {
-  void test('收起时一行：底色表示状态、读屏文字、标题，右边是耗时；没有状态图标与模块标签，详情不渲染', () => {
+  void test('收起时一行显示状态图标、读屏文字、标题与耗时，不渲染详情', () => {
     const markup = render(createElement(ScriptExecutionCard, { block: script() }))
 
     assert.match(markup, /data-slot="script-execution"/)
@@ -268,28 +258,34 @@ void describe('ScriptExecutionCard', () => {
       )
   })
 
-  void test('失败且有原因时标题下一行露出第一行原因', () => {
-    const markup = render(
-      createElement(ScriptExecutionCard, {
-        block: script({ status: 'failed', error: 'TypeError: exitCode of undefined\n    at script:2:1' }),
-      })
-    )
+  void test('普通和调试模式的标题都不显示错误内容', () => {
+    const node = createElement(ScriptExecutionCard, {
+      block: script({ status: 'failed', error: 'TypeError: exitCode of undefined\n    at script:2:1' }),
+    })
+    const markup = render(node)
 
     assert.match(markup, /data-tone="error"/)
     assert.match(markup, />失败</)
-    assert.match(markup, />TypeError: exitCode of undefined</)
-    assert.doesNotMatch(markup, /at script:2:1/)
+    assert.doesNotMatch(markup, /data-execution-debug|TypeError|at script:2:1/)
+    const debug = render(node, true)
+    assert.match(debug, /data-execution-debug="true"/)
+    assert.doesNotMatch(debug, /TypeError|at script:2:1/)
   })
 
-  void test('跑着时标题下露出正在跑的命令最后三行输出，空行不算；跑完就不再显示', () => {
-    liveOutputs.set('script-1', 'resolving\n\nfetching 1/3\nfetching 2/3\nlinking   \n')
+  void test('实时输出只出现在运行中的详情，完成后保留实际输出', () => {
+    liveOutputs.set('script-1', 'fetching 1/3\nlinking')
     try {
-      const running = render(createElement(ScriptExecutionCard, { block: script({ status: 'running' }) }))
-      assert.match(running, /data-slot="execution-step-live"/)
-      assert.doesNotMatch(running, /resolving/)
-      assert.match(running, /fetching 1\/3<\/span><span[^>]*>fetching 2\/3<\/span><span[^>]*>linking<\/span>/)
-      const done = render(createElement(ScriptExecutionCard, { block: script({ status: 'succeeded' }) }))
-      assert.doesNotMatch(done, /execution-step-live/)
+      const block = script({ status: 'running' })
+      for (const debug of [false, true]) {
+        const closed = render(createElement(ScriptExecutionCard, { block }), debug)
+        assert.doesNotMatch(closed, /fetching|linking|shell.run|exitCode/)
+      }
+      const opened = render(createElement(ScriptExecutionDetails, { block }))
+      assert.match(opened, />输出</u)
+      assert.match(opened, /fetching 1\/3\nlinking/)
+      const done = render(createElement(ScriptExecutionDetails, { block: script() }))
+      assert.doesNotMatch(done, /fetching|linking/)
+      assert.match(done, /exitCode/)
     } finally {
       liveOutputs.clear()
     }
@@ -308,24 +304,6 @@ void describe('ScriptExecutionCard', () => {
       ),
       />执行脚本<[\s\S]*>编写中</
     )
-  })
-
-  void test('运行预览保留内容行，不拿 JSON 尾括号或空白占位置', () => {
-    try {
-      liveOutputs.set('script-1', '{\n  "message": "checking modules"\n}\n  ]\n}\n]')
-      const running = render(createElement(ScriptExecutionCard, { block: script({ status: 'running' }) }))
-      assert.match(running, /checking modules/)
-      assert.doesNotMatch(running, />\s*[[\]{},]+\s*</u)
-      for (const output of ['\n\n', ']\n}\n]', '  {\n  },\n]']) {
-        liveOutputs.set('script-1', output)
-        assert.doesNotMatch(
-          render(createElement(ScriptExecutionCard, { block: script({ status: 'running' }) })),
-          /execution-step-live/
-        )
-      }
-    } finally {
-      liveOutputs.clear()
-    }
   })
 
   void test('运行中从开始时间计时，完成后显示最终耗时', () => {
@@ -392,7 +370,10 @@ void describe('ScriptExecutionCard', () => {
     assert.ok(text.indexOf('"message": "exit 2"') < text.indexOf('TypeError: boom'))
     assert.doesNotMatch(markup, />参数<|>返回<|velaros:project · edit|已生效/u)
     assert.doesNotMatch(markup, /command&quot;: &quot;bun run build/u)
-    assert.equal(countMatches(markup, /<pre/gu), 3, '代码一段、有返回的两次调用各一段，等待中的不占位置')
+    assert.equal(countMatches(markup, /<pre/gu), 4, '代码、两次调用的结果与脚本错误，等待中的不占位置')
+    assert.match(markup, />代码</u)
+    assert.equal(countMatches(markup, />输出</gu), 2)
+    assert.match(markup, />错误</u)
     assert.doesNotMatch(markup, /内容过长/u)
   })
 
@@ -487,25 +468,25 @@ void describe('语法着色', () => {
 })
 
 void describe('旧工具调用的通用卡', () => {
-  void test('只有工具名、状态与耗时一行，失败时标题下露出错误，不按工具分类换图标或换卡', () => {
-    const markup = render(
-      createElement(ToolCallStepCard, {
-        block: toolCall('run-1', 'project:run', {
-          args: { command: 'bun run build' },
-          result: undefined,
-          error: "error TS2307: Cannot find module './env'\nmore",
-          startedAt: 1_000,
-          finishedAt: 5_000,
-        }),
-      })
-    )
+  void test('旧工具与脚本共用调试开关，收起时不展示完整错误', () => {
+    const node = createElement(ToolCallStepCard, {
+      block: toolCall('run-1', 'project:run', {
+        args: { command: 'bun run build' },
+        result: undefined,
+        error: "error TS2307: Cannot find module './env'\nmore",
+        startedAt: 1_000,
+        finishedAt: 5_000,
+      }),
+    })
+    const markup = render(node)
 
     assert.match(markup, /data-slot="tool-call-step"/)
     assert.match(markup, />project:run</)
     assert.match(markup, /data-tone="error"/)
     assert.match(markup, />失败</)
     assert.match(markup, />4秒</)
-    assert.match(markup, />error TS2307: Cannot find module &#x27;\.\/env&#x27;</)
+    assert.doesNotMatch(markup, /TS2307|more/)
+    assert.doesNotMatch(render(node, true), /TS2307|more/)
     assert.match(markup, /aria-expanded="false"/)
   })
 
@@ -612,7 +593,12 @@ void test('整条消息继续流式时，已完成操作组不保留运行圆点
     const markup = render(createElement(MessageBubble, { message, sessionId: 'session', isStreaming: true }))
     if (status === 'succeeded' || status === 'failed' || status === 'cancelled') {
       if (status === 'succeeded') assert.match(markup, /已完成 1 项操作/u)
-      if (status === 'failed') assert.match(markup, /1 项失败/u)
+      if (status === 'failed') {
+        assert.match(markup, /共 1 项操作/u)
+        assert.doesNotMatch(markup, /项失败/u)
+        const debug = render(createElement(MessageBubble, { message, sessionId: 'session', isStreaming: true }), true)
+        assert.match(debug, /1 项失败/u)
+      }
       assert.doesNotMatch(markup, /data-slot="activity-running-indicator"/u)
     } else {
       assert.match(markup, /data-slot="activity-running-indicator"/u)

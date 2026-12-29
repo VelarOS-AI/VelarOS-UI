@@ -28,6 +28,8 @@ import {
 } from '../../src/conversation/render-slots'
 import { ChatTranscript } from '../../src/conversation/shell/ChatTranscript'
 
+import '../../src/styles/tokens/design-tokens.css'
+
 // 可控绘制队列复现窗口暂停绘制；真正的 React、消息组件和 TimerScope 仍在 Electron 中运行。
 const frames = new Map<number, FrameRequestCallback>()
 let frameId = 0
@@ -277,6 +279,26 @@ function read(): { expanded: string | null; hasSummary: boolean } {
   }
 }
 
+function renderFailedScript(executionDebug: boolean): void {
+  const block: ScriptExecutionBlock = {
+    type: 'script-execution', id: 'failed-step', kind: 'execute', title: '检查发布脚本与远端工作流状态',
+    source: 'run()', sourceTruncated: false, calls: [], status: 'failed', durationMs: 2100,
+    error: 'Connection closed unexpectedly while writing to stream\n    at run:7:12',
+  }
+  renderMessage(
+    { id: 'failure-proof', role: 'assistant', timestamp: 1, blocks: [] },
+    false,
+    false,
+    <ConversationBlockHooksProvider value={{ ...emptyConversationBlockHooks, executionDebug }}>
+      <div style={{ width: 280 }}>
+        <ToolActivityDisclosure blocks={[block]} defaultExpanded>
+          <ScriptExecutionCard block={block} />
+        </ToolActivityDisclosure>
+      </div>
+    </ConversationBlockHooksProvider>
+  )
+}
+
 function renderTimedScript(startedAt?: number, status: ScriptExecutionBlock['status'] = 'running'): void {
   const block: ScriptExecutionBlock = {
     type: 'script-execution', id: 'timed-script', kind: 'execute', title: '计时回归',
@@ -426,6 +448,7 @@ Object.assign(window, {
     flushFrames,
     read,
     renderTimedScript,
+    renderFailedScript,
     measureExecutionHighlight,
     readTimedScript,
     setClock: (now: number): void => { Date.now = () => now },

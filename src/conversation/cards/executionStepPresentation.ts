@@ -13,7 +13,6 @@ import {
   isRecord,
   isString,
   stringifyPretty,
-  toNullable,
   trimmedStringOrEmpty,
 } from '#internal/runtime'
 import { asRecord, readString } from '#internal/unknownJsonRecord'
@@ -21,7 +20,7 @@ import { asRecord, readString } from '#internal/unknownJsonRecord'
 /** 步骤卡的四种外观：进行中、成功、失败、已取消。 */
 export type ExecutionStepTone = 'running' | 'success' | 'error' | 'cancelled'
 
-/** 外框的底色：步骤卡的四种，加上交互卡等用户回答时的一种。 */
+/** 外框的状态：步骤卡的四种，加上交互卡等用户回答时的一种。 */
 export type ExecutionFrameTone = ExecutionStepTone | 'waiting'
 
 /** 参数、返回值超过这么多行或这么多字符就先折起来，通过底部图标展开。 */
@@ -80,24 +79,6 @@ export function resolveScriptExecutionTitle(
   }
   if (title) return title
   return firstCall ? formatScriptCallLabel(firstCall) : null
-}
-
-/** 多行文字的第一处非空行；整段为空时返回 null。 */
-function readFirstLine(text: string): Nullable<string> {
-  const line = text
-    .split('\n')
-    .map((part) => part.trim())
-    .find((part) => !!part)
-  return toNullable(line)
-}
-
-/** 标题下那行失败原因：只有脚本失败且带着原因时才有，取第一行，全文在详情里。 */
-export function resolveScriptExecutionFailureReason(
-  block: Pick<ScriptExecutionBlock, 'status' | 'error'>
-): Nullable<string> {
-  if (block.status !== 'failed') return null
-
-  return readFirstLine(trimmedStringOrEmpty(block.error))
 }
 
 /**
@@ -197,14 +178,4 @@ export function resolveToolCallStepTone(
   if (block.isRunning) return 'running'
 
   return readToolCallErrorText(block) ? 'error' : 'success'
-}
-
-/** 旧工具调用标题下那行失败原因：运行结束且有错误时取错误的第一行。 */
-export function resolveToolCallFailureReason(
-  block: Pick<ToolCallBlock, 'isRunning' | 'error'>
-): Nullable<string> {
-  if (block.isRunning) return null
-
-  const errorText = readToolCallErrorText(block)
-  return errorText ? readFirstLine(errorText) : null
 }

@@ -1,8 +1,13 @@
 import type { ComponentProps, ReactElement } from 'react'
 
-import { MessageBubble, ScriptExecutionCard } from '@velaros-ai/ui/conversation'
+import {
+  ConversationBlockHooksProvider,
+  MessageBubble,
+  ScriptExecutionCard,
+  ToolActivityDisclosure,
+  useConversationBlockHooks,
+} from '@velaros-ai/ui/conversation'
 import type { ScriptExecutionBlock } from '@velaros-ai/ui/conversation/contracts'
-import { Stack } from '@velaros-ai/ui/primitives/layout/Stack'
 
 type ChatMessage = ComponentProps<typeof MessageBubble>['message']
 
@@ -183,19 +188,16 @@ return { running: log.running, tail: log.lines }`,
   durationMs: 38,
 }
 
-/**
- * 脚本执行卡的几种状态：编写中 / 运行中 / 成功 / 失败（标题下露出原因）/ 已取消（标题按首个调用兜底），
- * 以及登记持续观察的观察卡。状态看底色，点开看执行的代码与每次调用的结果。
- */
-export function ScriptExecutionCardStatesExample(): ReactElement {
+/** 同一组执行行，分别预览默认与调试模式。 */
+export function ScriptExecutionCardStatesExample({ debug = false }: { debug?: boolean }): ReactElement {
+  const hooks = useConversationBlockHooks()
+  const blocks = [writingBlock, runningBlock, succeededBlock, failedBlock, cancelledBlock, observeBlock]
   return (
-    <Stack gap="sm">
-      {[writingBlock, runningBlock, succeededBlock, failedBlock, cancelledBlock, observeBlock].map(
-        (block) => (
-          <ScriptExecutionCard key={block.id} block={block} />
-        )
-      )}
-    </Stack>
+    <ConversationBlockHooksProvider value={{ ...hooks, executionDebug: debug }}>
+      <ToolActivityDisclosure blocks={blocks} defaultExpanded>
+        {blocks.map((block) => <ScriptExecutionCard key={block.id} block={block} />)}
+      </ToolActivityDisclosure>
+    </ConversationBlockHooksProvider>
   )
 }
 
@@ -233,11 +235,11 @@ const legacyToolCallMessage: ChatMessage = {
       startedAt: FixtureTimestamp + 2_000,
       finishedAt: FixtureTimestamp + 6_100,
     },
-    { type: 'text', text: '工具和脚本默认收在状态摘要里，点击展开详情；失败状态在收起时也能看到。' },
+    { type: 'text', text: '点击操作摘要查看执行列表，再点击任意一行查看详情。' },
   ],
 }
 
-/** 放进消息里：连续脚本和工具默认折叠，标题展示当前动作及异常状态。 */
+/** 放进消息里：连续脚本和工具默认折叠，标题展示当前动作。 */
 export function ScriptExecutionTranscriptExample(): ReactElement {
   return (
     <div data-library-chat-sample>

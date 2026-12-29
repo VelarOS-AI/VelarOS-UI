@@ -19,14 +19,19 @@ export default defineComponentLibraryEntry({
     origin: 'src/conversation/cards',
     exampleMode: 'fixture',
     usage:
-      'script-execution 块的呈现:左侧命令图标(execute)或搜索图标(observe,标题前标出方法名),一句话说明这一步做什么并列出用到的模块,状态看整张卡的底色;收起时悬停标题行看源码,点开看执行的代码与每次调用的结果,都按语法着色。旧会话的 tool-call 块用同一副外框的通用卡。',
+      '脚本和旧工具调用共用紧凑执行行，点击整行展开代码、结果与完整错误。默认使用灰色图标。将 ConversationBlockHooksProvider 的 value.executionDebug 设为 true 可显示状态色和失败次数。',
     avoid:
-      '连续工具和脚本默认收在轻量状态摘要中,不要因进度刷新强制展开,也不要把需要用户操作的确认卡藏进去;标题由宿主取好,界面只在为空时按模块与操作兜底。',
+      '连续操作默认折叠，进度刷新时保留用户的展开状态。需要用户操作的确认卡始终单独展示。',
     examples: [
       {
         id: 'script-execution-states',
-        label: 'ScriptExecutionCard · 编写中/运行中/成功/失败/已取消/观察 · 手编 fixture',
+        label: '普通模式 · 点击执行行查看详情',
         node: <ScriptExecutionCardStatesExample />,
+      },
+      {
+        id: 'script-execution-debug',
+        label: 'Debug 模式 · 状态色与失败次数',
+        node: <ScriptExecutionCardStatesExample debug />,
       },
       {
         id: 'script-execution-transcript',

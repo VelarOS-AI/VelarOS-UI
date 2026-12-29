@@ -147,6 +147,27 @@ app.whenReady().then(async () => {
     await run('processedActivityProof.renderTimedScript(1000,"succeeded")')
     results.timerCompleted = await run('processedActivityProof.readTimedScript()')
     await run('processedActivityProof.restoreClock()')
+    results.failureRows = []
+    for (const debug of [false, true]) {
+      await run(`processedActivityProof.renderFailedScript(${debug})`)
+      const readFailure = `(() => {
+        const row = document.querySelector('[data-slot="script-execution"]')
+        const button = row.querySelector('button')
+        return {
+          expanded: button.getAttribute('aria-expanded'),
+          height: button.offsetHeight,
+          overflow: button.scrollWidth > button.clientWidth,
+          color: getComputedStyle(button.querySelector('svg')).color,
+          text: row.textContent,
+        }
+      })()`
+      const before = await run(readFailure)
+      await run('processedActivityProof.toggleScript()')
+      const open = await run(readFailure)
+      await run('processedActivityProof.toggleScript()')
+      const closed = await run(readFailure)
+      results.failureRows.push({ debug, before, open, closed })
+    }
     results.highlightPerformance = await run('processedActivityProof.measureExecutionHighlight()')
     results.guidanceRegression = []
     for (const withGuidance of [false, true]) {

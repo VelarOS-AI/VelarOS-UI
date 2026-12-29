@@ -1,9 +1,4 @@
-/**
- * 旧会话里的工具调用卡。
- *
- * 不再换专属卡片：一律是「工具图标 + 工具名 + 耗时」一行，状态看底色，点开看参数、进度、结果与错误。
- * 与脚本执行卡共用一副外框，旧会话与新会话里的每一步长同一个样子。
- */
+/** 旧工具调用与脚本共用执行行，点击展开参数、进度、结果和完整错误。 */
 import { memo, type ReactElement, useMemo } from 'react'
 
 import {
@@ -12,14 +7,12 @@ import {
   useConversationTranslatorRuntime,
 } from '../i18n'
 import { getToolStatusLabel } from '../tool-render/toolCallSummary'
-import { toolLeadingPhosphorIconForTool } from '../tool-render/toolLeadingPhosphorIcon'
 
 import { ExecutionStepFrame, ExecutionStepPayload } from './ExecutionStepFrame'
 import {
   type ExecutionStepTone,
   formatToolCallPayload,
   readToolCallErrorText,
-  resolveToolCallFailureReason,
   resolveToolCallStepTone,
 } from './executionStepPresentation'
 
@@ -52,10 +45,8 @@ function ToolCallStepCardInner({ block }: ToolCallStepCardProps): ReactElement {
       slot="tool-call-step"
       tone={tone}
       statusLabel={t(StatusMessageKeysByTone[tone])}
-      icon={toolLeadingPhosphorIconForTool(block.toolName, 13)}
       title={title}
       monospaceTitle={!hasOwnTitle}
-      reason={resolveToolCallFailureReason(block)}
       tags={
         hasOwnTitle && (
           <span className={styles.tags}>

@@ -1,8 +1,4 @@
-/**
- * 执行步骤卡的外框：一行标题（图标 + 一句话 + 标签 + 行尾状态）本身就是展开按钮，点开看详情。
- * 状态不画图标，看整张卡的底色：进行中与已取消是很淡的灰，成功淡绿，失败淡红。脚本执行卡、旧工具调用卡与
- * 回答过的交互卡共用这副外框，聊天流里的每一步都长同一个样子。
- */
+/** 脚本和工具用紧凑执行行，交互回执保留卡片样式。整行点击展开详情。 */
 import {
   Fragment,
   type MouseEvent,
@@ -11,10 +7,11 @@ import {
   useId,
   useState,
 } from 'react'
-import { CaretRightIcon } from '@phosphor-icons/react'
+import { CaretRightIcon, CheckIcon, MinusIcon, SpinnerGapIcon, XIcon } from '@phosphor-icons/react'
 
 import { StyleUtils } from '@velaros-ai/ui'
 
+import { useExecutionDebug } from '../blocks/conversationBlockHooks'
 import { useConversationI18n } from '../i18n'
 import { useConversationViewExpansion } from '../react-hooks/conversationViewMemory'
 import { AutoScrollSuspendEventName } from '../react-hooks/scrollBehavior'
@@ -25,43 +22,43 @@ import {
   highlightedTokenStyle,
   useHighlightedCode,
 } from './executionStepHighlight'
-import { type ExecutionFrameTone, executionPayloadPreview,isLongExecutionPayload } from './executionStepPresentation'
+import { type ExecutionFrameTone, executionPayloadPreview, isLongExecutionPayload } from './executionStepPresentation'
 import { ExpandableContentControls } from './ExpandableContentControls'
 
 import styles from './ExecutionStep.module.css'
 
-import { isNonBlankString, optionalWhen } from '#internal/runtime'
+import { optionalWhen } from '#internal/runtime'
 
 const cx = StyleUtils.bindCx(styles)
-
-/** 运行中的输出在标题下最多露几行。 */
-const LiveOutputLines = 3
 
 export interface ExecutionStepFrameProps {
   viewStateKey?: string
   /** 写在根节点 `data-slot` 上，宿主与测试据此认出是哪种步骤卡。 */
   slot: 'script-execution' | 'tool-call-step' | 'interaction'
-  /** 整张卡的底色跟着它走。 */
+  /** 控制执行行状态图标或交互回执底色。 */
   tone: ExecutionFrameTone
-  /** 状态的读屏文字；卡片上的状态只看底色。 */
+  /** 状态的读屏文字。 */
   statusLabel: string
-  /** 标题行最左边的图标：执行是命令、观察是搜索，旧工具调用是工具自己的图标。 */
-  icon: ReactNode
+  /** 交互回执、观察和原文字段可保留专用图标。 */
+  icon?: ReactNode
   title: string
   /** 标题是工具名这类标识符时用等宽字。 */
   monospaceTitle?: boolean
-  /** 标题下那行灰红小字：不点开也看得到为什么失败。 */
-  reason?: LooseOptional<string>
   /** 标题下那行中性小字：交互卡收起后写明答了什么。 */
   summary?: LooseOptional<string>
-  /** 正在跑的命令刚吐出的输出：标题下最后几行等宽小字，收起也看得到，跑完就没了。 */
-  live?: LooseOptional<string>
   /** 标题右边的标签（用到的模块、工具名），用 `ExecutionStep.module.css` 的 `tags` / `tag` 排。 */
   tags?: ReactNode
   /** 行尾的状态文字（耗时、执行中）。 */
   meta?: ReactNode
   /** 展开后的详情；只在展开期间渲染，收起的卡不付这份开销。 */
   renderDetails: () => ReactNode
+}
+
+function executionIcon(tone: ExecutionFrameTone, icon: ReactNode): ReactNode {
+  if (tone === 'error') return <XIcon size={13} />
+  if (tone === 'cancelled') return <MinusIcon size={13} />
+  if (tone === 'running') return <SpinnerGapIcon size={13} className={styles.spinner} />
+  return icon ?? <CheckIcon size={13} />
 }
 
 export function ExecutionStepFrame({
@@ -72,16 +69,15 @@ export function ExecutionStepFrame({
   icon,
   title,
   monospaceTitle = false,
-  reason,
   summary,
-  live,
   tags,
   meta,
   renderDetails,
 }: ExecutionStepFrameProps): ReactElement {
   const [expanded, setExpanded] = useConversationViewExpansion(viewStateKey, false)
   const detailsId = useId()
-  const previewLines = live ? liveOutputLines(live) : []
+  const execution = slot !== 'interaction'
+  const debug = useExecutionDebug() && execution
 
   const handleToggle = (event: MouseEvent<HTMLButtonElement>): void => {
     // 展开会撑高消息：先让会话停止跟随底部，读者正在看的这张卡不被推走。
@@ -98,22 +94,11 @@ export function ExecutionStepFrame({
       onClick={handleToggle}
     >
       <span className={styles.icon} aria-hidden="true">
-        {icon}
+        {execution ? executionIcon(tone, icon) : icon}
       </span>
       <span className={styles.text}>
         <span className={cx('title', monospaceTitle && 'titleMono')}>{title}</span>
-        {!!reason && <span className={styles.reason}>{reason}</span>}
         {!!summary && <span className={styles.summary}>{summary}</span>}
-        {previewLines.length > 0 && (
-          <span className={styles.live} data-slot="execution-step-live">
-            {previewLines.map((line, index) => (
-              // 只显示末尾几行、整段随新输出替换，行的序号就是它的身份。
-              <span key={index} className={styles.liveLine}>
-                {line}
-              </span>
-            ))}
-          </span>
-        )}
       </span>
       {tags}
       {!!meta && <span className={styles.meta}>{meta}</span>}
@@ -125,7 +110,12 @@ export function ExecutionStepFrame({
   )
 
   return (
-    <div className={styles.root} data-slot={slot} data-tone={tone}>
+    <div
+      className={cx('root', execution && 'execution')}
+      data-slot={slot}
+      data-tone={tone}
+      data-execution-debug={debug || undefined}
+    >
       {header}
       {expanded && (
         <div id={detailsId} className={styles.detailsShell}>
@@ -136,16 +126,6 @@ export function ExecutionStepFrame({
       )}
     </div>
   )
-}
-
-/** 运行中的输出只露最后几行：空行不占位置，每行过长的在行尾省略。 */
-function liveOutputLines(text: string): string[] {
-  return text
-    .split('\n')
-    .map((line) => line.trimEnd())
-    // JSON 尾部的独立括号不挤掉有内容的行；完整原文仍可在详情里查看。
-    .filter((line) => isNonBlankString(line) && !/^[\s{}[\],]+$/u.test(line))
-    .slice(-LiveOutputLines)
 }
 
 /**

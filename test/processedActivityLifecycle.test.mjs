@@ -125,7 +125,7 @@ void test(
       }
       assert.match(report.liveInitiallyCollapsed.label, /运行中.*运行检查 0/u)
       assert.match(report.liveManualCollapseSurvives.label, /运行中.*运行检查 2/u)
-      assert.match(report.liveSettledCollapsed.label, /1 项失败.*1 项已取消/u)
+      assert.equal(report.liveSettledCollapsed.label, '1 项已取消 · 共 3 项操作')
       for (const [key, cards] of [['liveExpanded', 2], ['liveAppendPreservesExpansion', 3], ['settledExpanded', 3]]) {
         assert.equal(report[key].expanded, 'true', key)
         assert.equal(report[key].cards, cards, key)
@@ -175,6 +175,19 @@ void test(
       assert.match(report.timerQueued.cardText, /排队中/u)
       assert.equal(report.timerCompleted.elapsed, null)
       assert.match(report.timerCompleted.cardText, /2秒/u)
+      for (const { before, open, closed } of report.failureRows) {
+        assert.equal(before.height, 28)
+        assert.equal(before.overflow, false)
+        assert.equal(before.expanded, 'false')
+        assert.doesNotMatch(before.text, /Connection closed/)
+        assert.doesNotMatch(before.text, /at run:7:12/)
+        assert.equal(open.expanded, 'true')
+        assert.match(open.text, /at run:7:12/)
+        assert.equal(open.text.match(/Connection closed/g)?.length, 1)
+        assert.match(open.text, /代码.*错误/u)
+        assert.deepEqual(closed, before)
+      }
+      assert.notEqual(report.failureRows[0].before.color, report.failureRows[1].before.color)
       assert.equal(report.highlightPerformance.preserved, true)
       console.info('Execution highlight timings (ms):', JSON.stringify(report.highlightPerformance))
     } finally {

@@ -15,6 +15,7 @@ import { useConversationViewExpansion } from '../react-hooks/conversationViewMem
 import { AutoScrollSuspendEventName } from "../react-hooks/scrollBehavior";
 import { useTimerScope } from "../react-hooks/useTimerScope";
 
+import { useExecutionDebug } from "./conversationBlockHooks";
 import { getToolActivityDisclosureSummary } from "./toolActivityDisclosurePresentation";
 
 import styles from "./MessageBubble.module.css";
@@ -61,11 +62,13 @@ export function ToolActivityDisclosure({
   const translator = useConversationTranslatorRuntime();
   const bodyId = useId();
   const activityBlocks = blocks ?? EmptyToolActivityBlocks;
+  const executionDebug = useExecutionDebug();
   const summary = getToolActivityDisclosureSummary(
     activityBlocks,
     locale,
     translator,
     formatPathForDisplay,
+    executionDebug,
   );
   const hasRunningTool = isRunning ?? summary.isRunning;
   const shouldAutoCollapseAfterPaint =
@@ -122,6 +125,7 @@ export function ToolActivityDisclosure({
     <div
       className={styles.toolActivityDisclosure}
       data-slot="tool-activity-disclosure"
+      data-execution-debug={executionDebug || undefined}
     >
       <button
         type="button"
@@ -138,7 +142,7 @@ export function ToolActivityDisclosure({
           <span data-slot="activity-running-indicator" className={styles.runningStatusDot} aria-hidden="true" />
         )}
         {!hasRunningTool && !label && (
-          <WrenchIcon size={14} aria-hidden="true" />
+          <WrenchIcon size={14} className={styles.activityIcon} aria-hidden="true" />
         )}
         <span className={styles.toolActivityLabel}>{displayLabel}</span>
         <CaretRightIcon

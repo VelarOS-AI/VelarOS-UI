@@ -29,6 +29,8 @@ export interface ConversationMessageActionOptions {
 }
 
 export interface ConversationBlockHooks {
+  /** 仅调试时在执行列表中显示状态色和失败计数。 */
+  executionDebug?: boolean
   useMessageActionView: (options: ConversationMessageActionOptions) => MessageActionView
   useAutoTranslateThinkingEnabled: () => boolean
   useScriptLiveOutput: (blockId: string) => Nullable<string>
@@ -78,6 +80,10 @@ export function useConversationBlockHooks(): ConversationBlockHooks {
     )
   }
   return value
+}
+
+export function useExecutionDebug(): boolean {
+  return !!useContext(ConversationBlockHooksContext)?.executionDebug
 }
 
 /** 宿主扩展可选，独立 Markdown 渲染照常使用默认组件。 */

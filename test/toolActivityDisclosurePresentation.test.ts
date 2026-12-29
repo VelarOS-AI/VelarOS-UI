@@ -67,16 +67,18 @@ describe('compact activity summary', () => {
       ]).label
     ).toContain('运行中 · 最终验收')
   })
-  test('failures and cancellations remain visible alongside active work', () => {
+  test('only debug mode lists failures alongside active work and cancellations', () => {
     const blocks = [script('failed'), script('cancelled', 'cancel'), script('running', 'current')]
-    expect(summary(blocks).label).toBe('1 项失败 · 1 项已取消 · 运行中 · 验证构建 · 共 3 项操作')
-    expect(summary(blocks.slice(0, 2))).toEqual({
+    expect(summary(blocks).label).toBe('1 项已取消 · 运行中 · 验证构建 · 共 3 项操作')
+    expect(summary(blocks.slice(0, 2)).label).toBe('1 项已取消 · 共 2 项操作')
+    expect(getToolActivityDisclosureSummary(blocks, 'zh-CN', translator, undefined, true).label).toBe('1 项失败 · 1 项已取消 · 运行中 · 验证构建 · 共 3 项操作')
+    expect(getToolActivityDisclosureSummary(blocks.slice(0, 2), 'zh-CN', translator, undefined, true)).toEqual({
       label: '1 项失败 · 1 项已取消',
       isRunning: false,
     })
   })
   test('successful scripts and tools share a summary, without treating failed tools as successes', () => {
-    const result = summary([
+    const blocks: ConversationStepBlock[] = [
       script('succeeded'),
       {
         type: 'tool-call',
@@ -85,7 +87,10 @@ describe('compact activity summary', () => {
         args: {},
         error: 'SECRET ERROR DETAILS',
       },
-    ])
+    ]
+    expect(summary(blocks)).toEqual({ label: '共 2 项操作', isRunning: false })
+    expect(summary(blocks, 'en-US').label).toBe('Operations: 2')
+    const result = getToolActivityDisclosureSummary(blocks, 'zh-CN', translator, undefined, true)
     expect(result).toEqual({ label: '1 项失败 · 已完成 1 项操作', isRunning: false })
   })
   test('a successful no-op edit still reports completion without claiming a file changed', () => {
