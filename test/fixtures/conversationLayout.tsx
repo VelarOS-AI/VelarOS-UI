@@ -37,6 +37,7 @@ const i18n: ConversationI18nContextValue = {
   locale: 'en-US',
   setLocale: async () => {},
   t: (key, params) =>
+    key === 'status.phaseCollectingContext' ? conversationEnUSMessages.status.phaseCollectingContext :
     key === 'status.taskOrient' ? conversationEnUSMessages.status.taskOrient :
     key === 'status.reconnecting'
       ? conversationEnUSMessages.status.reconnecting
@@ -131,14 +132,14 @@ function Pane({
 }
 
 function renderResumedRun(
-  phase: 'starting' | 'reconnecting' | 'executing' | 'failed' | 'completed',
+  phase: 'starting' | 'reconnecting' | 'executing' | 'collecting-context' | 'failed' | 'completed',
   maxAttempts: Nullable<number> = null,
   followupGuidance = false,
   withFailureMessage = false,
   taskActivity: ConversationView['runtime']['taskActivity'] = null
 ): void {
   const isStreaming = phase !== 'completed' && phase !== 'failed'
-  const hasOutput = phase === 'executing' || phase === 'completed'
+  const hasOutput = phase === 'executing' || phase === 'collecting-context' || phase === 'completed'
   const interruptedMarker: ConversationMessageRunMarker = {
     messageId: 'interrupted',
     status: 'failed',
@@ -169,7 +170,7 @@ function renderResumedRun(
       ...conversation.runtime,
       taskActivity,
       status: isStreaming ? 'running' : phase,
-      teamPhase: followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
+      teamPhase: phase === 'collecting-context' ? phase : followupGuidance ? 'researching' : phase === 'starting' ? 'creating-task' : 'executing',
       connectionRetryAttempt: phase === 'reconnecting' ? 1 : null,
       connectionRetryMaxAttempts: maxAttempts,
       lastError: phase === 'failed' ? ResumedRunError : null,

@@ -177,7 +177,7 @@ describe('current conversation activity', () => {
   })
   test('new phases and a new run cannot reuse stale activity', () => {
     expect(activity([script('旧检查')], { teamPhase: 'collecting-context' }).liveTraceSummary).toBe(
-      '正在压缩上下文'
+      '正在整理上下文'
     )
     expect(activity([script('旧检查')], { teamPhase: 'retrying-output' }).liveTraceSummary).toBe(
       '正在调整输出长度并重试'

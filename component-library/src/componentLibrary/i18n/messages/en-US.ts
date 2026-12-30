@@ -1570,7 +1570,7 @@ export const enUSMessages = {
     turnStartDetail: 'The model is analyzing context and preparing the next step.',
     turnEndTitle: 'Finished turn {turn}',
     turnEndDetail: 'Tool execution and response generation finished for this turn.',
-    contextCompactionTitle: 'Compacting context',
+    contextCompactionTitle: 'Organizing context',
     contextCompactionDetail:
       'Earlier turns are being folded into a summary before the next model request is sent.',
     reconnectingTitle: 'Connection lost, retrying',

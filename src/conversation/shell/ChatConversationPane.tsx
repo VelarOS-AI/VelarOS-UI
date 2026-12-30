@@ -92,6 +92,7 @@ const LazyPlanToolRender = lazy(async () =>
 )
 
 const taskActivityLabels = {
+  'collecting-context': 'status.phaseCollectingContext',
   orient: 'status.taskOrient',
   'checking-tools': 'status.taskCheckingTools',
   'preparing-tools': 'status.taskPreparingTools',
@@ -300,7 +301,9 @@ export function ChatConversationPane({
     !shouldHideInlineNoticeForAwaitingInteraction &&
     !isPresent(presentationRuntime.connectionRetryAttempt) &&
     !presentationRuntime.lastError
-    ? presentationRuntime.taskActivity
+    ? presentationRuntime.teamPhase === 'collecting-context'
+      ? 'collecting-context'
+      : presentationRuntime.taskActivity
     : null
   const inlineNotice = taskActivity || shouldHideInlineNoticeForAwaitingInteraction || hasTranscriptFailure
     ? null

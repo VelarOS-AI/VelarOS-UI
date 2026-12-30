@@ -112,6 +112,9 @@ test(
       assert.deepEqual(report.resumedRun.activity.activity, ['Understanding your request'])
       assert.deepEqual(report.resumedRun.activity.statuses, [])
       assert.deepEqual(report.resumedRun.settled.activity, [])
+      const organizing = report.resumedRun['collecting-context']
+      assert.deepEqual(organizing.activity, ['Organizing context'])
+      assert.deepEqual(organizing.statuses, [])
       for (const phase of [starting, ...reconnecting, executing, followupGuidance, failed]) {
         assert.deepEqual(phase.activity, [])
         assert.equal(phase.statuses.length, 1)

@@ -1486,7 +1486,7 @@ export const zhCNMessages = {
     turnStartDetail: '模型开始分析上下文并准备执行下一步。',
     turnEndTitle: '结束第 {turn} 轮',
     turnEndDetail: '本轮工具执行与回复生成已经结束。',
-    contextCompactionTitle: '正在压缩上下文',
+    contextCompactionTitle: '正在整理上下文',
     contextCompactionDetail: '较早轮次正在折叠为摘要，随后会继续发送当前请求。',
     reconnectingTitle: '连接中断，正在重连',
     toolStartTitle: '调用工具 · {name}',

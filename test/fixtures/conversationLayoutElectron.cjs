@@ -97,7 +97,7 @@ app.whenReady().then(async () => {
       await proof('renderResumedRun', 'reconnecting', maxAttempts, false, false, 'preparing-tools')
       results.resumedRun.reconnecting.push(await proof('measureResumedRun'))
     }
-    for (const phase of ['executing', 'completed']) {
+    for (const phase of ['collecting-context', 'executing', 'completed']) {
       await proof('renderResumedRun', phase)
       results.resumedRun[phase] = await proof('measureResumedRun')
     }
