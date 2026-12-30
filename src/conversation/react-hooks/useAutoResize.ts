@@ -1,5 +1,9 @@
 import { type RefObject, useLayoutEffect } from 'react'
 
+import { useTimerScope } from './useTimerScope'
+
+import type { TimerLease } from '#internal/timerScope'
+
 const MAX_HEIGHT = 150
 
 interface AutoResizeOptions {
@@ -22,6 +26,7 @@ export function useAutoResize(
   value: string,
   options: AutoResizeOptions = {}
 ): void {
+  const timers = useTimerScope('useAutoResize')
   const maxHeight = options.maxHeight ?? MAX_HEIGHT
 
   useLayoutEffect(() => {
@@ -33,12 +38,21 @@ export function useAutoResize(
     const el = ref.current
     if (!el || !globalThis.ResizeObserver) return
     let width = el.clientWidth
+    let pending: TimerLease | undefined
     const observer = new ResizeObserver(() => {
-      if (!el.clientWidth || width === el.clientWidth) return
-      width = el.clientWidth
-      fitText(el, maxHeight)
+      if (pending || !el.clientWidth || width === el.clientWidth) return
+      // 在下一帧按最终宽度换行，避免在尺寸通知中再次改变被观察元素的高度。
+      pending = timers.nextFrame(() => {
+        pending = undefined
+        if (!el.clientWidth || width === el.clientWidth) return
+        width = el.clientWidth
+        fitText(el, maxHeight)
+      })
     })
     observer.observe(el)
-    return () => observer.disconnect()
-  }, [maxHeight, ref])
+    return () => {
+      observer.disconnect()
+      pending?.cancel()
+    }
+  }, [maxHeight, ref, timers])
 }

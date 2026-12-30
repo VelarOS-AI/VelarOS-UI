@@ -24,7 +24,9 @@ async function formatSource(source: string): Promise<string> {
       printWidth: 88, tabWidth: 2, singleQuote: true, semi: false,
     })).trimEnd()
   } catch (error) {
-    Log.tag('script-source').debug('源码不能完整解析，保持原始展示', { reason: error instanceof Error ? error.message.slice(0, 100) : 'format failed' })
+    if (!(error instanceof SyntaxError)) {
+      Log.tag('script-source').debug('源码排版失败', { reason: error instanceof Error ? error.name : 'format failed' })
+    }
     return source
   }
 }

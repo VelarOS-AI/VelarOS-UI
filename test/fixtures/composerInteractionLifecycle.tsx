@@ -111,6 +111,24 @@ Object.assign(window, {
     expect(selected.join() === 'first,second', 'Normal arrow navigation and Enter must still select a mention')
     passed.push('mention modifiers preserve editing and ordinary navigation still selects')
 
+    const loops: string[] = []
+    const observeError = (event: ErrorEvent) => {
+      if (event.message.startsWith('ResizeObserver loop')) loops.push(event.message)
+    }
+    window.addEventListener('error', observeError)
+    await update({ value: 'word '.repeat(30) })
+    const input = textarea()
+    input.style.setProperty('width', '500px', 'important')
+    await settle()
+    const wide = input.clientHeight
+    input.style.setProperty('width', '200px', 'important')
+    await settle()
+    expect(input.clientHeight > wide, 'Narrowing the composer must wrap the draft and increase its height')
+    input.style.removeProperty('width')
+    await settle()
+    window.removeEventListener('error', observeError)
+    expect(loops.length === 0, loops.join(', '))
+
     for (const [platform, modifier] of [['Win32', 'ctrlKey'], ['MacIntel', 'metaKey'], ['MacIntel', 'ctrlKey']] as const) {
       Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
       await update({ running: true, value: '' })
