@@ -610,35 +610,33 @@
 .viewedImageStrip {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   gap: 5px;
-  margin: 6px 0 4px 8px;
-  padding-inline-start: 15px;
-  border-inline-start: 1px solid var(--border);
+  margin: 3px 0 1px;
+  padding: 3px;
+  padding-inline-start: 22px;
 }
 
 .viewedImage {
   display: block;
+  flex: 0 0 auto;
   max-width: min(100%, 15rem);
   min-width: 0;
   overflow: hidden;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--ui-radius-control);
-  background: var(--background-muted);
+  border: 0;
+  background: transparent;
   cursor: zoom-in;
 }
 
 .viewedImage img {
   display: block;
-  height: 80px;
+  height: auto;
+  max-height: 80px;
   max-width: 100%;
   width: auto;
   object-fit: contain;
-}
-
-.viewedImage:hover {
-  border-color: var(--foreground-tertiary);
 }
 
 .viewedImage:focus-visible {

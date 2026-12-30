@@ -118,7 +118,7 @@ export const ToolModelImageGroup = memo(function ToolModelImageGroup({
 export function ViewedImages({ items }: { items: ImagePreviewItem[] }): ReactElement {
   const { t } = useConversationI18n()
   const imagePreviewMessages = useImagePreviewDialogMessages()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const [previewOpenIndex, setPreviewOpenIndex] = useState<Nullable<number>>(null)
 
   useEffect(() => {

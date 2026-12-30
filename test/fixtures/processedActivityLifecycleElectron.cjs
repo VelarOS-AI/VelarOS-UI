@@ -227,15 +227,17 @@ app.whenReady().then(async () => {
       })`
       const collapsed = await run(readImages)
       await run('processedActivityProof.toggle()')
-      if (completed) await run('processedActivityProof.toggle(1)')
       const expanded = await run(readImages)
+      await run(`document.querySelector('[data-slot="viewed-images"] > button').click()`)
+      await run('processedActivityProof.flushFrames()')
+      const hidden = await run(readImages)
       await run(`document.querySelector('[data-slot="viewed-images"] > button').click()`)
       await run('processedActivityProof.flushFrames()')
       const images = await run(readImages)
       await run(`document.querySelector('[data-slot="viewed-images"] img').closest('button').click()`)
       await run('processedActivityProof.flushFrames()')
       const preview = await run(`!!document.querySelector('[role="dialog"]')`)
-      results.viewedImages.push({ completed, collapsed, expanded, images, preview })
+      results.viewedImages.push({ completed, collapsed, expanded, hidden, images, preview })
     }
     fs.writeFileSync(path.join(directory, 'report.json'), JSON.stringify(results, null, 2))
   } catch (error) {

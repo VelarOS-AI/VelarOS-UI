@@ -128,7 +128,7 @@ test('empty thinking between real steps does not remove or split execution recor
   }
 })
 
-test('interleaved image reads and operations stay in one activity group', () => {
+test('interleaved image reads share a visible strip beside one activity group', () => {
   const blocks: ContentBlock[] = Array.from({ length: 3 }, (_, index) => [
     { ...script, id: `step-${index}` },
     {
@@ -141,15 +141,18 @@ test('interleaved image reads and operations stay in one activity group', () => 
     },
   ]).flat()
   const segments = buildMessageRenderSegments(buildToolRenderSegments(blocks))
-  expect(segments).toHaveLength(1)
-  expect(segments[0].kind).toBe('activity-group')
+  expect(segments.map(({ kind }) => kind)).toEqual(['activity-group', 'viewed-images'])
   if (segments[0].kind === 'activity-group') {
-    expect(segments[0].segments.map(({ block }) => block)).toEqual(blocks)
+    expect(segments[0].segments.map(({ block }) => block)).toEqual(blocks.filter((_, i) => i % 2 === 0))
     expect(segments[0].blocks).toHaveLength(3)
   }
+  expect(segments[1]).toMatchObject({ blocks: blocks.filter((_, i) => i % 2 === 1) })
+  const partition = partitionProcessedActivitySummarySegments(segments, segments.length)
+  expect(partition.outsideSegments).toEqual([])
+  expect(partition.processedSegments).toEqual(segments)
 })
 
-test('late screenshots remain processed while final text and generated media stay visible', () => {
+test('late screenshots join processed activity while final text and generated media stay visible', () => {
   const segments = buildMessageRenderSegments(buildToolRenderSegments([
     script,
     { type: 'media-generation', id: 'generated', kind: 'image', status: 'ready', src: 'output.png' },

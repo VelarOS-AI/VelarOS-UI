@@ -45,6 +45,7 @@ export type MessageRenderSegment =
       blocks: ConversationStepBlock[]
     }
   | { kind: 'media-gallery'; key: string; blocks: MediaGenerationBlock[] }
+  | { kind: 'viewed-images'; key: string; blocks: ContentBlock[] }
   | { kind: 'segment'; key: string; segment: ToolRenderSegment }
 
 export interface MessageRenderSegmentOptions {
@@ -281,21 +282,23 @@ export function hasVisibleSegmentContent(segment: ToolRenderSegment): boolean {
   }
 }
 
-/** 给用户看的成品留在「已处理」外，交互卡属于执行过程。 */
+/** 已批准的标题本身就是详情入口，避免用户再展开一层「已处理」。 */
 export function shouldRenderSegmentOutsideProcessedActivityDisclosure(
   segment: MessageRenderSegment
 ): boolean {
-  if (segment.kind === 'media-gallery') return !segment.blocks.every(isViewedImageBlock)
+  if (segment.kind === 'media-gallery') return true
   if (segment.kind !== 'segment') return false
 
   const { block } = segment.segment
   switch (block.type) {
+    case 'interaction':
+      return block.status === 'answered' && (block.kind === 'confirm' || block.kind === 'danger')
     case 'tool-call':
       return isToolActivitySummaryExcludedToolCall(block)
     case 'widget':
       return true
     case 'media-generation':
-      return !isViewedImageBlock(block)
+      return true
     default:
       return false
   }
@@ -323,7 +326,7 @@ export function partitionProcessedActivitySummarySegments(
   const hasDeferredActivity =
     summaryBoundaryIndex >= 0 &&
     segments.slice(boundary).some(
-      (segment) => messageRenderSegmentIsTrailingActivity(segment) || messageSegmentIsSettledInteraction(segment)
+      isDeferredActivity
     )
   const activityStart = hasActivityBeforeAnswer || hasDeferredActivity ? 0 : boundary
   for (let index = 0; index < boundary; index += 1) {
@@ -351,7 +354,7 @@ export function partitionProcessedActivitySummarySegments(
     // 完成态下将这些执行记录归入唯一的「已处理」分组，正文和成品卡仍留在外面。
     if (
       summaryBoundaryIndex >= 0 &&
-      (messageRenderSegmentIsTrailingActivity(segment) || messageSegmentIsSettledInteraction(segment))
+      isDeferredActivity(segment)
     ) {
       processedSegments.push(segment)
       continue
@@ -418,20 +421,30 @@ export function buildMessageRenderSegments(
   const messageSegments: MessageRenderSegment[] = []
   let pendingSegments: ToolRenderSegment[] = []
   let pendingBlocks: ConversationStepBlock[] = []
+  let viewedImages: ToolRenderSegment[] = []
   const isExcludedToolCall =
     options.isToolActivitySummaryExcludedToolCall ?? isToolActivitySummaryExcludedToolCall
 
   const flushPendingSegments = (): void => {
-    if (isEmpty(pendingSegments)) return
-
-    messageSegments.push({
-      kind: 'activity-group',
-      key: `activity:${pendingSegments[0].key}`,
-      segments: pendingSegments,
-      blocks: pendingBlocks,
-    })
-    pendingSegments = []
-    pendingBlocks = []
+    if (!isEmpty(pendingSegments)) {
+      messageSegments.push({
+        kind: 'activity-group',
+        key: `activity:${pendingSegments[0].key}`,
+        segments: pendingSegments,
+        blocks: pendingBlocks,
+      })
+      pendingSegments = []
+      pendingBlocks = []
+    }
+    // 缩略图与操作记录并列，两者一起收进「已处理」。
+    if (!isEmpty(viewedImages)) {
+      messageSegments.push({
+        kind: 'viewed-images',
+        key: `viewed:${viewedImages[0].key}`,
+        blocks: viewedImages.map(({ block }) => block),
+      })
+      viewedImages = []
+    }
   }
 
   segments.forEach((segment, index) => {
@@ -440,7 +453,12 @@ export function buildMessageRenderSegments(
 
     const toolBlock = getGroupedToolBlock(segment, isExcludedToolCall)
 
-    if (toolBlock || segment.block.type === 'thinking' || isViewedImageBlock(segment.block)) {
+    if (isViewedImageBlock(segment.block)) {
+      viewedImages.push(segment)
+      return
+    }
+    if (toolBlock || segment.block.type === 'thinking') {
+      if (toolBlock?.type === 'tool-call' && toolBlock.modelImage) viewedImages.push(segment)
       pendingSegments.push(segment)
       if (toolBlock) pendingBlocks.push(toolBlock)
       return
@@ -495,16 +513,21 @@ function messageSegmentIsSettledInteraction(segment: MessageRenderSegment): bool
   )
 }
 
+function isDeferredActivity(segment: MessageRenderSegment): boolean {
+  return messageRenderSegmentIsTrailingActivity(segment) ||
+    (messageSegmentIsSettledInteraction(segment) && !shouldRenderSegmentOutsideProcessedActivityDisclosure(segment))
+}
+
 function messageRenderSegmentHasVisibleContent(segment: MessageRenderSegment): boolean {
   if (segment.kind === 'activity-group') return segment.segments.some(hasVisibleSegmentContent)
 
-  return segment.kind === 'media-gallery' || hasVisibleSegmentContent(segment.segment)
+  return segment.kind !== 'segment' || hasVisibleSegmentContent(segment.segment)
 }
 
 function messageRenderSegmentIsTrailingActivity(segment: MessageRenderSegment): boolean {
   return (
     segment.kind === 'activity-group' ||
-    (segment.kind === 'media-gallery' && segment.blocks.every(isViewedImageBlock)) ||
+    segment.kind === 'viewed-images' ||
     messageSegmentIsThinking(segment)
   )
 }
@@ -527,7 +550,6 @@ export function getProcessedActivitySummaryBoundaryIndex(
     }
 
     // 越过延后的执行回执寻找最终正文，后续 partition 将它们收进「已处理」。
-    // 工具和读图活动由完成态调用方显式允许。
     if (
       messageSegmentIsThinking(segment) ||
       messageSegmentIsSettledInteraction(segment) ||

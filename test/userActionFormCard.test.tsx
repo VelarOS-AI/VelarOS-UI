@@ -103,6 +103,16 @@ void test('a form card shows its question above the fields and offers skip when 
   assert.match(markup, new RegExp(lookupMessage('userActionForm.submit')))
 })
 
+void test('a simple approval keeps only the title once approved', () => {
+  const view = formView([{ kind: 'acknowledge', label: '批准' }, { kind: 'reject', label: '拒绝' }])
+  delete view.card.form
+  view.card.description = '安装依赖包'
+  assert.match(render(view), /安装依赖包/u)
+  const html = render({ ...view, settled: true, completedEntry: view.actionEntries[0]! })
+  assert.match(html, /aria-expanded="false".*改动先应用到哪个环境/su)
+  assert.doesNotMatch(html, /安装依赖包|>拒绝</u)
+})
+
 void test('a form card without a reject action has no skip button', () => {
   const markup = render(formView([{ kind: 'submit_form', label: 'Submit' }]))
   assert.doesNotMatch(markup, new RegExp(`>${lookupMessage('common.skip')}<`))

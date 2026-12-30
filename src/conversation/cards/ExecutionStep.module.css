@@ -21,6 +21,26 @@
   background: color-mix(in srgb, var(--status-blue) 6%, var(--card));
 }
 
+.root[data-slot='interaction'][data-approval] {
+  background: var(--background-muted);
+}
+
+.root[data-approval][data-tone='success'] .icon {
+  color: var(--status-green);
+}
+
+.root[data-approval] .header[aria-expanded='true'] .title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.root[data-approval] .details {
+  border-top: none;
+  gap: var(--ui-space-2);
+  padding-top: 0;
+  padding-inline-start: calc(var(--ui-space-3) + 14px + var(--ui-space-2));
+}
+
 .execution {
   border-radius: var(--ui-radius-control-sm);
   background: transparent;

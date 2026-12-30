@@ -32,13 +32,13 @@ const ToneByStatus = {
   expired: 'cancelled',
 } as const satisfies Record<InteractionStatus, ExecutionFrameTone>
 
-/** 卡片底色：等回答淡蓝，答了淡绿，拒绝或跳过淡红，失效淡灰。 */
+/** 状态驱动图标和普通交互的底色，审批卡统一使用中性背景。 */
 export function resolveInteractionTone(status: InteractionStatus): ExecutionFrameTone {
   return ToneByStatus[status]
 }
 
 /** 确认一类的卡说「批准 / 拒绝」，提问一类说「回答 / 跳过」，登录墙说「继续 / 取消」。 */
-function isConfirmKind(kind: InteractionKind): boolean {
+export function isConfirmKind(kind: InteractionKind): boolean {
   return kind === 'confirm' || kind === 'danger'
 }
 

@@ -33,6 +33,7 @@ const cx = StyleUtils.bindCx(styles)
 
 export interface ExecutionStepFrameProps {
   viewStateKey?: string
+  approval?: boolean
   /** 写在根节点 `data-slot` 上，宿主与测试据此认出是哪种步骤卡。 */
   slot: 'script-execution' | 'tool-call-step' | 'interaction'
   /** 控制执行行状态图标或交互回执底色。 */
@@ -63,6 +64,7 @@ function executionIcon(tone: ExecutionFrameTone, icon: ReactNode): ReactNode {
 
 export function ExecutionStepFrame({
   viewStateKey,
+  approval,
   slot,
   tone,
   statusLabel,
@@ -113,6 +115,7 @@ export function ExecutionStepFrame({
     <div
       className={cx('root', execution && 'execution')}
       data-slot={slot}
+      data-approval={approval || undefined}
       data-tone={tone}
       data-execution-debug={debug || undefined}
     >

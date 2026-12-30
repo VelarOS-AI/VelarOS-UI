@@ -141,10 +141,7 @@ async function verifyViewedImages(): Promise<void> {
   }))
   await render(<MediaGenerationGallery blocks={blocks.slice(0, 1)} />)
   const toggle = document.querySelector<HTMLButtonElement>('button[aria-expanded]')!
-  expect(toggle.ariaExpanded === 'false' && document.querySelectorAll('img').length === 0, 'Viewed images start collapsed')
-  toggle.click()
-  await settle()
-  expect(toggle.ariaExpanded === 'true' && document.querySelectorAll('img').length === 1, 'Opening displays the first viewed image')
+  expect(toggle.ariaExpanded === 'true' && document.querySelectorAll('img').length === 1, 'Viewed images are visible immediately')
   toggle.click()
   await settle()
   await render(<MediaGenerationGallery blocks={blocks} />)

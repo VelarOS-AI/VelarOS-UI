@@ -1,7 +1,7 @@
 /**
  * 交互卡：模型的提问、表单、确认与能力申请，宿主的危险命令确认与登录墙，每个请求一张，画在运行消息里。
  * 等回答时展开：选择题与表单题是轮播提问卡；一句话的提问与能力申请是一个输入框；确认一类（含危险命令）
- * 是一行标题加两个按钮，登录墙的按钮叫「继续」。已填写的表单与选择题直接展示只读轮播；
+ * 展示标题、内容和两个按钮，登录墙的按钮叫「继续」。已填写的表单与选择题直接展示只读轮播；
  * 其余回执收成一行，写明结果并可点开回看。底色表状态，左边的图标表种类。
  */
 import {
@@ -15,6 +15,7 @@ import {
 } from 'react'
 import {
   ChatCircleTextIcon,
+  CheckIcon,
   ListChecksIcon,
   PuzzlePieceIcon,
   SealQuestionIcon,
@@ -37,6 +38,7 @@ import {
   buildInteractionDrafts,
   buildInteractionQuestions,
   describeInteractionOutcome,
+  isConfirmKind,
   resolveInteractionStatusKey,
   resolveInteractionTitle,
   resolveInteractionTone,
@@ -146,7 +148,7 @@ function PendingQuestion({ block, onAnswer }: PendingProps): ReactElement {
 }
 
 /**
- * 等回答时的外框：左边图标，第一行说明做标题，下面是作答区。确认卡由宿主选择是否在决定前展示详细说明。
+ * 等回答时的外框：左边图标，第一行说明做标题，下面是作答区。审批卡在决定前展示说明和操作对象。
  */
 function PendingFrame({
   block,
@@ -156,9 +158,11 @@ function PendingFrame({
   children: ReactNode
 }): ReactElement {
   const { t } = useConversationI18n()
-  const titleOnly =
-    !block.showDetails && (block.kind === 'confirm' || block.kind === 'danger' || block.kind === 'login')
-  const { rest } = splitInteractionMessage(block.message)
+  const approval = isConfirmKind(block.kind)
+  const titleOnly = block.kind === 'login' && !block.showDetails
+  const { title, rest } = splitInteractionMessage(block.message)
+  const singleLine = approval && !rest && !block.operation
+  const content = singleLine ? title : rest
 
   return (
     <div
@@ -167,17 +171,19 @@ function PendingFrame({
       data-kind={block.kind}
       data-status="pending"
       data-tone="waiting"
+      data-approval={approval || undefined}
     >
       <div className={styles.pendingHeader}>
         <span className={stepStyles.icon} aria-hidden="true">
           <KindIcon kind={block.kind} />
         </span>
         <span className={cx('pendingTitle', titleOnly && 'pendingTitleSingle')}>
-          {resolveInteractionTitle(block, t)}
+          {resolveInteractionTitle(singleLine ? { ...block, message: '' } : block, t)}
         </span>
       </div>
       <div className={styles.pendingBody}>
-        {!titleOnly && !!rest && <p className={styles.message}>{rest}</p>}
+        {!titleOnly && !!content && <p className={styles.message}>{content}</p>}
+        {approval && block.operation && <InteractionOperation operation={block.operation} />}
         {children}
       </div>
     </div>
@@ -234,7 +240,7 @@ function PendingTextAnswer({ block, onAnswer }: PendingProps): ReactElement {
   )
 }
 
-/** 确认、危险命令与登录墙：一行标题加两个按钮。 */
+/** 确认、危险命令与登录墙共用操作区。 */
 function PendingConfirmation({ block, onAnswer }: PendingProps): ReactElement {
   const { t } = useConversationI18n()
   const { submitting, submit } = useSubmission(onAnswer)
@@ -298,15 +304,18 @@ function SettledInteraction({ block }: InteractionCardProps): ReactElement {
       </div>
     )
 
+  const approval = isConfirmKind(block.kind)
+  const approved = approval && block.status === 'answered'
   return (
     <ExecutionStepFrame
-      viewStateKey={`step:${block.id}`}
+      approval={approval}
+      viewStateKey={`step:${block.id}:${block.status}`}
       slot="interaction"
       tone={resolveInteractionTone(block.status)}
       statusLabel={t(resolveInteractionStatusKey(block))}
-      icon={<KindIcon kind={block.kind} />}
+      icon={approved ? <CheckIcon size={IconSize} weight="bold" /> : <KindIcon kind={block.kind} />}
       title={resolveInteractionTitle(block, t)}
-      summary={describeInteractionOutcome(block, t)}
+      summary={approved ? undefined : describeInteractionOutcome(block, t)}
       renderDetails={() => <InteractionDetails block={block} />}
     />
   )
@@ -328,9 +337,11 @@ function InteractionDetails({ block }: InteractionCardProps): ReactElement {
     )
 
   const reply = block.answer?.declined ? block.answer.reason : block.answer?.text
+  const { rest } = splitInteractionMessage(block.message)
+  const content = isConfirmKind(block.kind) && (rest || block.operation) ? rest : block.message
   return (
     <>
-      <p className={styles.message}>{block.message}</p>
+      {!!content && <p className={styles.message}>{content}</p>}
       {!!block.operation && <InteractionOperation operation={block.operation} />}
       {!!reply && <p className={styles.reply}>{reply}</p>}
     </>

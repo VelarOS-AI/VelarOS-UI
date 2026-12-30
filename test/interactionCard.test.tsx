@@ -230,15 +230,34 @@ void describe('interaction card', () => {
     assert.match(html, />下一个</)
   })
 
-  void test('a pending risky command is one title line with reject and approve; the rest waits for the look-back', () => {
+  void test('a pending risky command shows its explanation, command and target before approval', () => {
     const html = render(createElement(InteractionCard, { block: danger }))
     assert.match(html, /data-tone="waiting"/)
     assert.match(html, /这条命令会删除目录，确认执行？/)
-    assert.doesNotMatch(html, /删掉后要重新构建/)
-    assert.doesNotMatch(html, /<code[^>]*>rm -rf build<\/code>/)
-    assert.doesNotMatch(html, /在 \/tmp\/project 里运行/)
+    assert.match(html, /data-approval="true"/)
+    assert.match(html, /删掉后要重新构建/)
+    assert.match(html, /<code[^>]*>rm -rf build<\/code>/)
+    assert.match(html, /在 \/tmp\/project 里运行/)
     assert.match(html, />拒绝</)
     assert.match(html, />批准</)
+  })
+
+  void test('ordinary approvals show the full message without a host flag and collapse after approval', () => {
+    const block: InteractionBlock = {
+      type: 'interaction', id: 'python', kind: 'confirm', status: 'pending',
+      message: 'Python · PyPI\npandas, openpyxl\n/tmp/packages',
+    }
+    const pending = render(createElement(InteractionCard, { block }))
+    assert.match(pending, /Python · PyPI.*pandas, openpyxl.*\/tmp\/packages.*>批准</s)
+    const receipt = render(createElement(InteractionCard, {
+      block: { ...block, status: 'answered', answer: { approved: true } },
+    }))
+    assert.match(receipt, /aria-expanded="false"/)
+    assert.match(receipt, /Python · PyPI/)
+    assert.doesNotMatch(receipt, /pandas|openpyxl|\/tmp\/packages|>批准</)
+    assert.equal(receipt.split(t('interaction.statusApproved')).length, 2)
+    const single = render(createElement(InteractionCard, { block: { ...block, message: '更新配置？' } }))
+    assert.match(single, /请确认.*更新配置？/s)
   })
 
   void test('a host can show the target before the user approves', () => {
@@ -374,7 +393,7 @@ void describe('interaction card', () => {
 })
 
 void describe('processed activity', () => {
-  void test('interaction cards join processed activity while widgets remain visible', () => {
+  void test('approved titles stay visible alongside widgets without a second disclosure', () => {
     const blocks: ContentBlock[] = [
       { type: 'thinking', text: '想一想' },
       { ...danger, status: 'answered', answer: { approved: true } },
@@ -385,8 +404,8 @@ void describe('processed activity', () => {
     const partition = partitionProcessedActivitySummarySegments(segments, 3)
     const types = (list: typeof segments): string[] =>
       list.map((segment) => (segment.kind === 'segment' ? segment.segment.block.type : 'group'))
-    assert.deepEqual(types(partition.processedSegments), ['group', 'interaction'])
-    assert.deepEqual(types(partition.outsideSegments), ['widget'])
+    assert.deepEqual(types(partition.processedSegments), ['group'])
+    assert.deepEqual(types(partition.outsideSegments), ['interaction', 'widget'])
     assert.deepEqual(types(partition.trailingSegments), ['text'])
   })
 })

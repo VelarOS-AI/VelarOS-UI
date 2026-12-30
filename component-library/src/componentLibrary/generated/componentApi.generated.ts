@@ -3395,6 +3395,11 @@ export const generatedComponentApiRows: Record<string, ComponentLibraryApiRow[]>
       "type": "string"
     },
     {
+      "name": "ExecutionStepFrame.approval",
+      "description": "Auto-generated from TypeScript props.",
+      "type": "boolean"
+    },
+    {
       "name": "ExecutionStepFrame.slot",
       "description": "写在根节点 `data-slot` 上，宿主与测试据此认出是哪种步骤卡。",
       "type": "\"script-execution\" | \"tool-call-step\" | \"interaction\"",

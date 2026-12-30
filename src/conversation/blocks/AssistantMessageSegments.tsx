@@ -21,7 +21,6 @@ import {
   getProcessedActivityDisclosureLabel,
   getProcessedActivitySummaryBoundaryIndex,
   type GoalCompletionActivitySummary,
-  isViewedImageBlock,
   type MessageRenderSegment,
   partitionProcessedActivitySummarySegments,
   settledRunMarker,
@@ -346,6 +345,7 @@ function AssistantMessageSegmentsInner({
     hasMessageActivity: visibleMessageRenderSegments.some(
       (segment) =>
         segment.kind === 'activity-group' ||
+        segment.kind === 'viewed-images' ||
         messageSegmentStartsThinking(segment) ||
         (segment.kind === 'segment' &&
           (segment.segment.block.type === 'script-execution' ||
@@ -427,6 +427,8 @@ function AssistantMessageSegmentsInner({
     if (segment.kind === 'segment') return renderToolRenderSegment(segment.segment)
     if (segment.kind === 'media-gallery')
       return <MediaGenerationGallery key={segment.key} blocks={segment.blocks} />
+    if (segment.kind === 'viewed-images')
+      return <ToolModelImageGroup key={segment.key} blocks={segment.blocks} />
 
     if (!shouldRenderActivityGroupDisclosure(segment)) {
       const child = segment.segments[0]!
@@ -445,7 +447,6 @@ function AssistantMessageSegmentsInner({
       }
       for (const childSegment of segment.segments) {
         const block = childSegment.block
-        if (isViewedImageBlock(block)) continue
         if (block.type === 'script-execution' && block.kind === 'blobs') {
           blobs.push(block)
         } else {
@@ -454,18 +455,10 @@ function AssistantMessageSegmentsInner({
         }
       }
       flushBlobs()
-      children.push(
-        <ToolModelImageGroup
-          key="viewed-images"
-          blocks={segment.segments.map(({ block }) => block)}
-        />
-      )
       return children
     }
 
     const hasThinking = segment.segments.some(({ block }) => block.type === 'thinking')
-    if (!hasThinking && isEmpty(segment.blocks))
-      return <ToolModelImageGroup key={segment.key} blocks={segment.segments.map(({ block }) => block)} />
     let label: Optional<string>
     if (hasThinking && isStreaming) {
       label = t(

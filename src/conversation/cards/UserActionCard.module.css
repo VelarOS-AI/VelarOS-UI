@@ -69,6 +69,16 @@
   border-radius: var(--ui-radius-control);
 }
 
+.card.approval:global(.velar-action-card) {
+  background: var(--background-muted);
+}
+
+.approvalContent {
+  color: var(--foreground-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .cardIcon:global(.velar-action-card-icon) {
   align-self: flex-start;
   width: 28px;

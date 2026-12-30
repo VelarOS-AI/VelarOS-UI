@@ -26,12 +26,21 @@
   overflow-wrap: anywhere;
 }
 
-/* 确认一类只有这一行：太长截断，不换行摊开。 */
+/* 登录提示保持单行。 */
 .pendingTitleSingle {
   overflow: hidden;
   overflow-wrap: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+[data-approval] .pendingTitle {
+  font-weight: var(--font-weight-semibold);
+}
+
+[data-approval] .message {
+  font-size: var(--ui-font-body);
+  line-height: 1.55;
 }
 
 .pendingBody {

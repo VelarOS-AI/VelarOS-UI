@@ -40,6 +40,7 @@ import type {
 } from '../projection'
 import { useConversationAutoCollapseHold } from '../react-hooks/conversationScrollFollow'
 
+import { ExecutionStepFrame } from './ExecutionStepFrame'
 import {
   fieldHtmlId,
   getDefaultActionIcon,
@@ -489,6 +490,24 @@ export function UserActionCard({
   // + 标题右侧一个侧边栏图标示意可点。侧边栏预览走既有 onOpenArtifact(= 打开工作区文档)。
   const openableArtifactPath =
     !!viewModel.card.artifact?.path && !!onOpenArtifact ? viewModel.card.artifact.path : null
+  const approval = !isModePreflightCard && !openableArtifactPath && !viewModel.card.form &&
+    viewModel.actionEntries.some(({ action }) => action.kind === 'acknowledge') &&
+    viewModel.actionEntries.every(({ action }) => action.kind === 'acknowledge' || action.kind === 'reject')
+  if (approval && viewModel.settled && viewModel.completedEntry?.action.kind === 'acknowledge') {
+    const content = viewModel.completedEntry.action.completedDescription || viewModel.card.description
+    return (
+      <ExecutionStepFrame
+        approval
+        slot="interaction"
+        viewStateKey={`approval:${viewModel.card.id}`}
+        title={viewModel.card.title}
+        tone="success"
+        statusLabel={t('interaction.statusApproved')}
+        icon={<CheckIcon size={13} weight="bold" />}
+        renderDetails={() => <div className={styles.approvalContent}>{content}</div>}
+      />
+    )
+  }
   const openArtifact = (): void => {
     if (openableArtifactPath) onOpenArtifact?.(openableArtifactPath)
   }
@@ -579,6 +598,7 @@ export function UserActionCard({
       <ActionCard
         className={cx(
           'card',
+          approval && 'approval',
           shouldRenderPlanChoiceCard && 'choiceCard',
           'velar-action-card-chromeless'
         )}
